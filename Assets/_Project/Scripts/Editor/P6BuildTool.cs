@@ -100,6 +100,7 @@ namespace ChubbyWhale.Editor
         public static void BuildWebGl()
         {
             if (!EnsureNotPlaying("Build WebGL")) return;
+            EnsureWebGlAssetOverrides();
             P5AssetCreator.CreateP5CatalogAndMainScene();
             CreateSpriteAtlases();
             Directory.CreateDirectory(WebGlBuildDir);
@@ -139,11 +140,45 @@ namespace ChubbyWhale.Editor
             PlayerSettings.defaultWebScreenWidth = 1280;
             PlayerSettings.defaultWebScreenHeight = 720;
             PlayerSettings.runInBackground = true;
-            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
             PlayerSettings.WebGL.decompressionFallback = true;
             if (Directory.Exists("Assets/WebGLTemplates/ChubbyWhale"))
             {
                 PlayerSettings.WebGL.template = "PROJECT:ChubbyWhale";
+            }
+        }
+
+        private static void EnsureWebGlAssetOverrides()
+        {
+            string[] texGuids = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/_Project/Art" });
+            for (int i = 0; i < texGuids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(texGuids[i]);
+                if (!TextureImportPostprocessor.ShouldCompressOnWebGl(path)) continue;
+                if (AssetImporter.GetAtPath(path) is TextureImporter ti)
+                {
+                    TextureImporterPlatformSettings w = ti.GetPlatformTextureSettings("WebGL");
+                    int targetMax = path.EndsWith("/intro/title_splash_2x.png", System.StringComparison.OrdinalIgnoreCase)
+                        ? 1024
+                        : 4096;
+                    if (!w.overridden || w.maxTextureSize != targetMax || !w.crunchedCompression)
+                    {
+                        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                    }
+                }
+            }
+
+            string[] audioGuids = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/_Project/Audio" });
+            for (int i = 0; i < audioGuids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(audioGuids[i]);
+                if (AssetImporter.GetAtPath(path) is AudioImporter ai)
+                {
+                    if (!ai.ContainsSampleSettingsOverride("WebGL"))
+                    {
+                        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                    }
+                }
             }
         }
 
@@ -185,6 +220,20 @@ namespace ChubbyWhale.Editor
                 sRGB = true,
                 filterMode = FilterMode.Point
             });
+
+            bool compressWebGlAtlas = string.Equals(fileName, "UiAndShop.spriteatlas", System.StringComparison.OrdinalIgnoreCase);
+            TextureImporterPlatformSettings webglAtlas = atlas.GetPlatformSettings("WebGL");
+            webglAtlas.name = "WebGL";
+            webglAtlas.overridden = compressWebGlAtlas;
+            if (compressWebGlAtlas)
+            {
+                webglAtlas.maxTextureSize = 2048;
+                webglAtlas.format = TextureImporterFormat.Automatic;
+                webglAtlas.textureCompression = TextureImporterCompression.Compressed;
+                webglAtlas.crunchedCompression = true;
+                webglAtlas.compressionQuality = 85;
+            }
+            atlas.SetPlatformSettings(webglAtlas);
 
             UnityEngine.Object[] existing = atlas.GetPackables();
             if (existing != null && existing.Length > 0)

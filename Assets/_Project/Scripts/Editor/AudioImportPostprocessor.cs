@@ -33,6 +33,14 @@ namespace ChubbyWhale.Editor
                 ? AudioClipLoadType.Streaming
                 : AudioClipLoadType.DecompressOnLoad;
             importer.defaultSampleSettings = settings;
+
+            AudioImporterSampleSettings webgl = importer.GetOverrideSampleSettings("WebGL");
+            webgl.loadType = isBgm
+                ? AudioClipLoadType.CompressedInMemory
+                : AudioClipLoadType.DecompressOnLoad;
+            webgl.compressionFormat = AudioCompressionFormat.AAC;
+            webgl.quality = isBgm ? 0.45f : 0.65f;
+            importer.SetOverrideSampleSettings("WebGL", webgl);
         }
     }
 }

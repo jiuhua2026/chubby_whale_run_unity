@@ -113,6 +113,19 @@ namespace ChubbyWhale.Editor
             ti.SaveAndReimport();
         }
 
+        private static void EnsureClearDynamicDataOnBuild(TMP_FontAsset fontAsset)
+        {
+            if (fontAsset == null) return;
+            var so = new SerializedObject(fontAsset);
+            SerializedProperty prop = so.FindProperty("m_ClearDynamicDataOnBuild");
+            if (prop != null && !prop.boolValue)
+            {
+                prop.boolValue = true;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(fontAsset);
+            }
+        }
+
         private static UiSpriteCatalogSO CreateOrUpdateUiCatalog()
         {
             UiSpriteCatalogSO cat = AssetDatabase.LoadAssetAtPath<UiSpriteCatalogSO>(UiCatalogPath);
@@ -124,6 +137,8 @@ namespace ChubbyWhale.Editor
 
             cat.displayFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Project/Fonts/ZCOOLKuaiLe-Regular SDF.asset");
             cat.bodyFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Project/Fonts/LXGWMarkerGothic-Regular SDF.asset");
+            EnsureClearDynamicDataOnBuild(cat.displayFont);
+            EnsureClearDynamicDataOnBuild(cat.bodyFont);
             if (cat.displayFont != null && cat.bodyFont != null)
             {
                 if (cat.displayFont.fallbackFontAssetTable == null)

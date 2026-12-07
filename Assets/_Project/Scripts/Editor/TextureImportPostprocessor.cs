@@ -48,6 +48,47 @@ namespace ChubbyWhale.Editor
             importer.maxTextureSize = 4096;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.npotScale = TextureImporterNPOTScale.None;
+
+            ConfigureWebGlTextureOverride(assetPath, importer);
+        }
+
+        public static bool ShouldCompressOnWebGl(string assetPath)
+        {
+            if (string.IsNullOrEmpty(assetPath))
+            {
+                return false;
+            }
+
+            return assetPath.StartsWith(ArtRoot + "fx/", StringComparison.OrdinalIgnoreCase)
+                || assetPath.StartsWith(ArtRoot + "intro/", StringComparison.OrdinalIgnoreCase)
+                || assetPath.StartsWith(ArtRoot + "title/", StringComparison.OrdinalIgnoreCase)
+                || assetPath.StartsWith(ArtRoot + "bg/", StringComparison.OrdinalIgnoreCase)
+                || assetPath.IndexOf("/bg/", StringComparison.OrdinalIgnoreCase) >= 0
+                || assetPath.StartsWith(ArtRoot + "shop/shop_", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static void ConfigureWebGlTextureOverride(string assetPath, TextureImporter importer)
+        {
+            TextureImporterPlatformSettings webgl = importer.GetPlatformTextureSettings("WebGL");
+            if (ShouldCompressOnWebGl(assetPath))
+            {
+                webgl.name = "WebGL";
+                webgl.overridden = true;
+                webgl.maxTextureSize = assetPath.EndsWith("/intro/title_splash_2x.png", StringComparison.OrdinalIgnoreCase)
+                    ? 1024
+                    : 4096;
+                webgl.format = TextureImporterFormat.Automatic;
+                webgl.textureCompression = TextureImporterCompression.Compressed;
+                webgl.crunchedCompression = true;
+                webgl.compressionQuality = 65;
+            }
+            else
+            {
+                webgl.name = "WebGL";
+                webgl.overridden = false;
+            }
+
+            importer.SetPlatformTextureSettings(webgl);
         }
     }
 }
