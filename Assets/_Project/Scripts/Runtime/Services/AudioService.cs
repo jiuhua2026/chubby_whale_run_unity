@@ -263,10 +263,14 @@ namespace ChubbyWhale.Services
             src.loop = true;
             src.spatialBlend = 0f;
             src.volume = 0f;
+#if !UNITY_WEBGL
             lpf = go.AddComponent<AudioLowPassFilter>();
             lpf.cutoffFrequency = LpfClearHz;
             lpf.lowpassResonanceQ = 1.0f;
             lpf.enabled = false;
+#else
+            lpf = null;
+#endif
             return src;
         }
 

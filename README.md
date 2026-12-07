@@ -6,6 +6,8 @@
   <img src="media/chase_preview.webp" alt="困难模式红转黑 Boss 战与破弹反击实机动图" width="760" />
   <br />
   <sub>困难模式实机：黑鲸娘红转黑锁血狂暴、三高度暗影弹幕与正面 Space 破弹反击</sub>
+  <br />
+  <b><a href="https://jiuhua2026.github.io/chubby_whale_run_unity/">🌊 点击直接浏览器在线试玩（WebGL 16:9 版）</a></b> · <a href="https://github.com/jiuhua2026/chubby_whale_run_unity/releases">📦 下载 Windows 桌面版</a>
 </p>
 
 | 主菜单 | 深海鲸堡小店 |
@@ -35,6 +37,9 @@
 ---
 
 ## 下载与游玩
+
+### 在线试玩（WebGL 网页版）
+无需下载安装，电脑浏览器直接打开 👉 **https://jiuhua2026.github.io/chubby_whale_run_unity/**（支持 `16:9` 自适应视口、全屏切换、`IndexedDB` 本地自动存档及键盘防滚屏）。
 
 ### 直接游玩（Windows 桌面版）
 前往本仓库的 [Releases 页面](https://github.com/jiuhua2026/chubby_whale_run_unity/releases) 下载最新发布压缩包，解压后双击 `大肥鱼快跑.exe` 即可游玩（默认 `1280 × 720` 可缩放窗口，支持全屏切换）。
@@ -100,7 +105,9 @@
 ├── Docs/
 │   └── ARCHITECTURE.md                  # 技术架构规范、URP 2D 分层与数值基准
 ├── media/                               # README 展示动图与 1280×720 实机截图
-├── Assets/_Project/
+├── Assets/
+│   ├── WebGLTemplates/ChubbyWhale/      # 16:9 自适应深海 WebGL 网页模板
+│   └── _Project/
 │   ├── Art/                             # 像素精灵、皮肤序列帧、四海域背景与小店美术
 │   ├── Audio/                           # BGM、跑酷与小店提示音效
 │   ├── Data/                            # ScriptableObject 参数资产与 Atlas 配置

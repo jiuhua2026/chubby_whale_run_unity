@@ -103,9 +103,13 @@ namespace ChubbyWhale.Editor
             P5AssetCreator.CreateP5CatalogAndMainScene();
             CreateSpriteAtlases();
             Directory.CreateDirectory(WebGlBuildDir);
+            string templateDataDir = Path.Combine(WebGlBuildDir, "TemplateData");
+            if (Directory.Exists(templateDataDir))
+            {
+                Directory.Delete(templateDataDir, true);
+            }
 
-            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
-            PlayerSettings.WebGL.decompressionFallback = true;
+            ConfigureWebGlSettings();
 
             var options = new BuildPlayerOptions
             {
@@ -118,12 +122,28 @@ namespace ChubbyWhale.Editor
             BuildReport report = BuildPipeline.BuildPlayer(options);
             if (report.summary.result == BuildResult.Succeeded)
             {
+                File.WriteAllText(Path.Combine(WebGlBuildDir, ".nojekyll"), string.Empty);
                 Debug.Log($"[P6BuildTool] WebGL build SUCCEEDED: {Path.GetFullPath(WebGlBuildDir)}");
                 EditorUtility.RevealInFinder(Path.GetFullPath(WebGlBuildDir));
             }
             else
             {
                 Debug.LogError($"[P6BuildTool] WebGL build FAILED: {report.summary.result} (errors={report.summary.totalErrors})");
+            }
+        }
+
+        private static void ConfigureWebGlSettings()
+        {
+            PlayerSettings.productName = "大肥鱼快跑";
+            PlayerSettings.companyName = "ChubbyWhale";
+            PlayerSettings.defaultWebScreenWidth = 1280;
+            PlayerSettings.defaultWebScreenHeight = 720;
+            PlayerSettings.runInBackground = true;
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            if (Directory.Exists("Assets/WebGLTemplates/ChubbyWhale"))
+            {
+                PlayerSettings.WebGL.template = "PROJECT:ChubbyWhale";
             }
         }
 
