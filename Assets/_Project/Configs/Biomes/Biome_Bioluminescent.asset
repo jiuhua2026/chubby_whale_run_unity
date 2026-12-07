@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53745ac7f1aabc44a812ce5c4d1947b6, type: 3}
+  m_Name: Biome_Bioluminescent
+  m_EditorClassIdentifier: 
+  id: bioluminescent
+  displayName: "\u8367\u5149\u85FB\u6D77\u6C9F"
+  subtitle: "\u5E7D\u5149\u6D6E\u6E38 \xB7 \u8367\u5149\u85FB\u5E26"
+  rockTint: {r: 0.94, g: 1, b: 1.08, a: 1}
+  fallbackRockTint: {r: 0.76, g: 0.9, b: 1.18, a: 1}
+  silTint: {r: 0.96, g: 1.02, b: 1.06, a: 1}
+  fallbackSilTint: {r: 0.74, g: 0.98, b: 1.05, a: 1}
+  hazeColor: {r: 0.012, g: 0.038, b: 0.07, a: 1}
+  abyssColor: {r: 0.007, g: 0.022, b: 0.048, a: 1}
+  fillTint: {r: 1, g: 1, b: 1, a: 1}
+  fallbackFillTint: {r: 0.86, g: 0.92, b: 1.08, a: 1}
+  topTint: {r: 1, g: 1, b: 1, a: 1}
+  fallbackTopTint: {r: 0.74, g: 1.12, b: 0.98, a: 1}
+  ambientFishTint: {r: 0.46, g: 0.9, b: 0.84, a: 1}
+  ambientJellyTint: {r: 0.54, g: 1, b: 0.84, a: 1}
+  ambientBubbleTint: {r: 0.44, g: 0.94, b: 0.88, a: 1}
+  ambientMoteColor: {r: 0.38, g: 1, b: 0.82, a: 0.62}
+  ambientMoteStyle: 1
+  bannerAccent: {r: 0.32, g: 0.96, b: 0.8, a: 1}
+  deepRock: {fileID: 21300000, guid: cafd1cd374161cd43804742d2135d714, type: 3}
+  farSilhouettes: {fileID: 21300000, guid: 9b381fed6626f9e4c91515bb2c866bf3, type: 3}
+  hasCustomBackdrop: 1
+  fill: {fileID: 21300000, guid: d9151c6cbe2359f4f99fa91b27639294, type: 3}
+  topVariants:
+  - {fileID: 21300000, guid: da24a05093062f44e82f96e47f585cab, type: 3}
+  - {fileID: 21300000, guid: b473caa5fe1aa2f48881d7fd532c9cbb, type: 3}
+  - {fileID: 21300000, guid: 857c8788a64d0d440b87f66b969c13f5, type: 3}
+  - {fileID: 21300000, guid: 07e9f1a0a14095c409cfe20b988bd90b, type: 3}
+  wallL: {fileID: 21300000, guid: 40134c223848b6d4a83ef689cea8dd79, type: 3}
+  wallR: {fileID: 21300000, guid: c32a89aee5b795f41a6d6b0b0d4bdd5b, type: 3}
+  cornerOutL: {fileID: 21300000, guid: 7a0e4457b9d89294e906244a831dd751, type: 3}
+  cornerOutR: {fileID: 21300000, guid: 4b28bf14872d370409a2342c0ae4b94b, type: 3}
+  cornerInL: {fileID: 21300000, guid: 5bf07c5a006ddcd409e93a6e2c3a26a6, type: 3}
+  cornerInR: {fileID: 21300000, guid: ef013dff03ec94b4a8953c9131e13cf2, type: 3}
+  chasmLipL: {fileID: 21300000, guid: d7b6bba86c3c7744384c73882ae90601, type: 3}
+  chasmLipR: {fileID: 21300000, guid: f752ec95fb117ee46a5cf8465b2f5ace, type: 3}
+  hasCustomTerrain: 1
+  lowHazards:
+  - {fileID: 21300000, guid: be9beaa2d2f18434195583af62da8f3d, type: 3}
+  - {fileID: 21300000, guid: 922b9da1fb7b99a45ac9431c72f911a0, type: 3}
+  - {fileID: 21300000, guid: 0fa4476c790d60e4483b884097d582ab, type: 3}
+  - {fileID: 21300000, guid: c37860aead4a88e4181ef7c8c400ed30, type: 3}
+  overHazards:
+  - {fileID: 21300000, guid: 49b47c3cca5ebc04aa119dc8b73e7c5c, type: 3}
+  - {fileID: 21300000, guid: 465f5e6e84094b340ab3ba3a44f67a32, type: 3}
+  - {fileID: 21300000, guid: 4066e57fb095e8b43a4b2bb588b0aa6b, type: 3}
+  - {fileID: 21300000, guid: a973ac285b48aa64fa7161a6645414e0, type: 3}

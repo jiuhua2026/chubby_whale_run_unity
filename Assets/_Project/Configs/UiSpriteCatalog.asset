@@ -1,0 +1,177 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb42a8d76d4beaa4da3a74aa5b1f4bc1, type: 3}
+  m_Name: UiSpriteCatalog
+  m_EditorClassIdentifier: 
+  displayFont: {fileID: 11400000, guid: 3fff597583079c04cb62583e2e1cf263, type: 2}
+  bodyFont: {fileID: 11400000, guid: 5dc151ffdb1011e408e67892091a59f9, type: 2}
+  panelFrame: {fileID: 21300000, guid: c38e772156c05fb468ecaa06a537cce8, type: 3}
+  statSlot: {fileID: 21300000, guid: 40a565bd099616244b18b62388f8fcbe, type: 3}
+  slotSlate: {fileID: 21300000, guid: 88a5994c237aebe4791e75957d6ad468, type: 3}
+  slotSlateSelected: {fileID: 21300000, guid: 829e4a771ce4d2840a61683ff17f9478, type: 3}
+  slotSlateEquipped: {fileID: 21300000, guid: 09ea3dc5feb0521439e6368f4fe01d0c, type: 3}
+  stageFrame: {fileID: 21300000, guid: b55037c0d5f82ab47a97defad984a31c, type: 3}
+  shopBeamWood: {fileID: 21300000, guid: 5c357cf33e6e47646a6fefdd71cada4d, type: 3}
+  shopTraySlot: {fileID: 21300000, guid: decf5d6e17132b643b8a7f9d64220e1e, type: 3}
+  shopTraySlotLit: {fileID: 21300000, guid: ab7077bccbfcb424a805f5585768d6d2, type: 3}
+  shopTraySlotCrisp: {fileID: 21300000, guid: 0a9bdcb32f6385f4291bfe89637b6215, type: 3}
+  keycapFrame: {fileID: 21300000, guid: b4dddb5847f92744eb91f6187b99b253, type: 3}
+  keycapCyanFrame: {fileID: 21300000, guid: 315f6859176a99a4d95bcdfadbed23db, type: 3}
+  dashTubeBase: {fileID: 21300000, guid: 1a40c692a6b6ebc469095c6f7e507792, type: 3}
+  dashTubeOverlay: {fileID: 21300000, guid: e1a6f8aedded26442b29ee09747bd9a8, type: 3}
+  iconWarnAmber: {fileID: 21300000, guid: 9db1278753ac4674b903a851050c4e25, type: 3}
+  iconWarnChase: {fileID: 21300000, guid: e3d090a724b73174bb271abb8e08ecb4, type: 3}
+  warnRibbonAmber: {fileID: 21300000, guid: 54e009f5c40bc0f4e943fb26cb543525, type: 3}
+  warnRibbonCrimson: {fileID: 21300000, guid: e9e41a4c75da03b4284a0f58ea0ff72d, type: 3}
+  badgeBite: {fileID: 21300000, guid: eb70f5ac1a97f8d458ecae4a83ac35fc, type: 3}
+  badgeChasm: {fileID: 21300000, guid: 44b2107909fa010429cadcb83a9ec3b6, type: 3}
+  badgeWall: {fileID: 21300000, guid: ef463640ccf84f143b9541656da35d2d, type: 3}
+  buttonFamilies:
+  - family: slate
+    normal: {fileID: 21300000, guid: 6f1572a6f2dee624cb8cb230cfb718a0, type: 3}
+    hover: {fileID: 21300000, guid: 61679ef2df37f914294e3b7f90aa546e, type: 3}
+    pressed: {fileID: 21300000, guid: 78ea65690173dcb4c95b0b5f84ad8245, type: 3}
+  - family: aqua
+    normal: {fileID: 21300000, guid: d2effb7519c60a546b1bafa93a3a6b8e, type: 3}
+    hover: {fileID: 21300000, guid: 5300c0ac09c84c041b8203ea3f6996aa, type: 3}
+    pressed: {fileID: 21300000, guid: 47ef958b168902947a90cb85242aa39a, type: 3}
+  - family: amber
+    normal: {fileID: 21300000, guid: b7616a57a02b985438d06372df0bf863, type: 3}
+    hover: {fileID: 21300000, guid: f258c17f8e0ca564391ec50c23bd931f, type: 3}
+    pressed: {fileID: 21300000, guid: 8ed55622b8b82bd43a4018811ee890a1, type: 3}
+  - family: jade
+    normal: {fileID: 21300000, guid: 9c8916f6b01bbeb49b3a00691520e246, type: 3}
+    hover: {fileID: 21300000, guid: 156f1e9f08a56fb46b96302d156494b9, type: 3}
+    pressed: {fileID: 21300000, guid: a385a0e9c59b77542a98eb4b79363bbd, type: 3}
+  - family: crimson
+    normal: {fileID: 21300000, guid: eacb28bca73f75c4fb080e744a7f15e6, type: 3}
+    hover: {fileID: 21300000, guid: 1db5d8ab7e7f76441b434ec575d2d941, type: 3}
+    pressed: {fileID: 21300000, guid: 4968e08eb8bb468488c169624173592f, type: 3}
+  titleScreenBg: {fileID: 21300000, guid: 01700bc7cac749042aca99825349de5d, type: 3}
+  titleSplash2x: {fileID: 21300000, guid: 9ff1dc2e51cbf944c84fc5d705b136c8, type: 3}
+  introHorizonTex: {fileID: 2800000, guid: 6c69ae8d404834545ae67a78b936beaa, type: 3}
+  fgKelpTex: {fileID: 2800000, guid: 29e537bd497456d4ab8fe78f3d74b4fd, type: 3}
+  introBubbleSprite: {fileID: 21300000, guid: adba402a4492a5e4c837db2427c5b22f, type: 3}
+  chaserWipeWave: {fileID: 21300000, guid: c0df5900988ee4742b24df524a74c873, type: 3}
+  chaserWipeRush: {fileID: 21300000, guid: c4b087a2354407f4fb664fd6e5e28cb5, type: 3}
+  introBlueRun:
+  - {fileID: 21300000, guid: d0527b1a98ab01744b79cb1dac6d2e3b, type: 3}
+  - {fileID: 21300000, guid: 2b086012316a89943aca596d9de55e90, type: 3}
+  - {fileID: 21300000, guid: 050e1a22a85f2f748b68e07b66af441a, type: 3}
+  - {fileID: 21300000, guid: 79ad5f5e421937040b8608d47acd68e9, type: 3}
+  - {fileID: 21300000, guid: 74d1a17d28a509e4d9c09266842b79d3, type: 3}
+  - {fileID: 21300000, guid: 8d3a31fbf67524c42871b532427aad82, type: 3}
+  - {fileID: 21300000, guid: 75abd001d6fc2fe4f9e154b45e163872, type: 3}
+  - {fileID: 21300000, guid: 4eaf27a2fd1f5a54984a70ccf0578f09, type: 3}
+  introCozyRun:
+  - {fileID: 21300000, guid: 8ee483fc5daeb704d960bf6a0bd3545f, type: 3}
+  - {fileID: 21300000, guid: c1a842a15d471bd428c89b9e1f31b969, type: 3}
+  - {fileID: 21300000, guid: 07d8b37ebdbead643b3187843b36fff1, type: 3}
+  - {fileID: 21300000, guid: 1c9ca476144f25b4faa6d85f5f2d235c, type: 3}
+  - {fileID: 21300000, guid: 61ab09800c2fd244bbc01227eae4a9fa, type: 3}
+  - {fileID: 21300000, guid: 3916b093198f78949add8ea801f2db8d, type: 3}
+  - {fileID: 21300000, guid: 51d5170c14849ee4ba73c3b07d15374c, type: 3}
+  - {fileID: 21300000, guid: 725fc1463487e994c9e4a7dd25aba699, type: 3}
+  introBlackRun:
+  - {fileID: 21300000, guid: 8c1309d85a5196245bd6b2bd48487e0a, type: 3}
+  - {fileID: 21300000, guid: 7f49c1c0e067cd34e9fe3cba7ad0f591, type: 3}
+  - {fileID: 21300000, guid: 8196e2e862f3ff64e91c57d4a55a0676, type: 3}
+  - {fileID: 21300000, guid: 533d71ec5531c834c83ebde80c8f61f5, type: 3}
+  - {fileID: 21300000, guid: 7248ed42a0bf979448b365abfbf08253, type: 3}
+  - {fileID: 21300000, guid: 4bbb5bcdf3ea61944a3c1db23c7532e3, type: 3}
+  - {fileID: 21300000, guid: 53f6926ed5ee3f244a21c018aebbe809, type: 3}
+  - {fileID: 21300000, guid: a6147fdd211e8a443a7cd63271b8cb1f, type: 3}
+  skinPortraits:
+  - skinId: default
+    avatar: {fileID: 21300000, guid: 39961b15d37218c4abc97298ce21d11d, type: 3}
+    preview: {fileID: 21300000, guid: 44c5f71cda0961247ab10731e328781e, type: 3}
+  - skinId: cozy_knit
+    avatar: {fileID: 21300000, guid: 684dafd85d5928249973ea28a32d0ec8, type: 3}
+    preview: {fileID: 21300000, guid: 9b9ed69951024a548b1c736dfa0f3798, type: 3}
+  - skinId: snow_cloak
+    avatar: {fileID: 21300000, guid: 14094b27561ea174a8069fbedb0db32c, type: 3}
+    preview: {fileID: 21300000, guid: fb0afdcddc2247a4ca8edaa24b841eaf, type: 3}
+  - skinId: academy_plaid
+    avatar: {fileID: 21300000, guid: ccc275065230d4046adb6499c0d5dea2, type: 3}
+    preview: {fileID: 21300000, guid: 1f5c79254bde63d4fa319cdb644ec73a, type: 3}
+  - skinId: burger_crew
+    avatar: {fileID: 21300000, guid: 2d34c935195100c44bf8b8b32e5b5f94, type: 3}
+    preview: {fileID: 21300000, guid: 27a1d2e9b7e2be247ac466bb022cc25a, type: 3}
+  - skinId: santa_cloak
+    avatar: {fileID: 21300000, guid: f6084770ea0d49d47bf061414dec72ca, type: 3}
+    preview: {fileID: 21300000, guid: 6b83d91d215327d44ac8e326fc1b91d2, type: 3}
+  plantIcons:
+  - key: kelp
+    sprite: {fileID: 21300000, guid: 6eea5f8995c123449b941fe7baadb7e6, type: 3}
+  - key: nori
+    sprite: {fileID: 21300000, guid: a1cc29f80f949454dba3830ddd01e967, type: 3}
+  - key: seaweed
+    sprite: {fileID: 21300000, guid: 4c66dad29aa6db848a670b69b7001bab, type: 3}
+  - key: star_algae
+    sprite: {fileID: 21300000, guid: 7c9844b77d8744f42ad2ef4ea8656c83, type: 3}
+  shopBg: {fileID: 21300000, guid: 18d186625c95b0f49ac16475cc4a99fb, type: 3}
+  shopFgBooth1: {fileID: 21300000, guid: 6b8f97c97317005408856bb154f7127a, type: 3}
+  shopFgBooth2: {fileID: 21300000, guid: a87db9479dbbfb042b88970fa92ed517, type: 3}
+  shopFgCounter: {fileID: 21300000, guid: da461bba568f7ae46973a0a660c26782, type: 3}
+  shopFgWindow: {fileID: 21300000, guid: de11372edc1f45249b7b8c3720a39824, type: 3}
+  stationBoard: {fileID: 21300000, guid: 9f3763d5a7cd0224ca7e8c3ae3887808, type: 3}
+  stationFryer1: {fileID: 21300000, guid: b2a88419ff9eb0842b789c269ea3034b, type: 3}
+  stationFryer2: {fileID: 21300000, guid: e1b8f058872bfbc4db652877b7f5ad3c, type: 3}
+  stationSoda: {fileID: 21300000, guid: 20e67f814106efa449ca372c1dec68c3, type: 3}
+  trayWood: {fileID: 21300000, guid: 4692ee9b9624f7e44807e080cf34f016, type: 3}
+  coinShell: {fileID: 21300000, guid: 875688cc9b3361c409d49857f82f16df, type: 3}
+  badgeCrisp: {fileID: 21300000, guid: 5a52d7258d577434d98483e78ee312e9, type: 3}
+  crewWelcome: {fileID: 21300000, guid: af85f52fd24af0349a3710599fd75b8d, type: 3}
+  crewCook: {fileID: 21300000, guid: 7e134de63a797bc43a9d6187773da7a2, type: 3}
+  crewServe: {fileID: 21300000, guid: 37102f06a003fa648902c5d9a6765f24, type: 3}
+  crewCheer: {fileID: 21300000, guid: 5f7cac5f3e362c24b9ebeccb203e5c44, type: 3}
+  dishSprites:
+  - key: burger
+    sprite: {fileID: 21300000, guid: f041fafe8b5f87b458cac8ed75b2225b, type: 3}
+  - key: fries
+    sprite: {fileID: 21300000, guid: dd3d45ecd055186469c141518bf85262, type: 3}
+  - key: nuggets
+    sprite: {fileID: 21300000, guid: 6579676a1602d854ea35427aa749527f, type: 3}
+  - key: wrap
+    sprite: {fileID: 21300000, guid: 5c85a6948ff05f14eb7a154169106d66, type: 3}
+  - key: soda
+    sprite: {fileID: 21300000, guid: e2e25c36344c343438f8cadbfb62bab7, type: 3}
+  - key: supreme
+    sprite: {fileID: 21300000, guid: d417a60c217b6324db9683584a94b3f2, type: 3}
+  customerSprites:
+  - customerId: seahorse
+    waitSprite: {fileID: 21300000, guid: 279304b82d1b71a4a9055c080f50fade, type: 3}
+    eatSprite: {fileID: 21300000, guid: d91c9168bc439714e8b2207a372526a9, type: 3}
+  - customerId: puffer
+    waitSprite: {fileID: 21300000, guid: dbdc83078c71e7542a3ae950e5d42e63, type: 3}
+    eatSprite: {fileID: 21300000, guid: 1750715f05fb98f4783dbc4e953f4d99, type: 3}
+  - customerId: crab
+    waitSprite: {fileID: 21300000, guid: ea45bd1619392d445b176841acc869f6, type: 3}
+    eatSprite: {fileID: 21300000, guid: 417c4c06f1b13e4488c6f2d930e44c8d, type: 3}
+  - customerId: turtle
+    waitSprite: {fileID: 21300000, guid: db2768cfe77debf4bbf906776b501ba5, type: 3}
+    eatSprite: {fileID: 21300000, guid: a18274893a0ed894a8d16de9918390df, type: 3}
+  - customerId: jelly
+    waitSprite: {fileID: 21300000, guid: 4d0bbe7a6aa531e4c9bc86742ced844b, type: 3}
+    eatSprite: {fileID: 21300000, guid: b046f05b534f3cb4c8c6905f148fe49c, type: 3}
+  - customerId: octopus
+    waitSprite: {fileID: 21300000, guid: e786ba5499646e54ea8e35e87d448201, type: 3}
+    eatSprite: {fileID: 21300000, guid: 351d469cf8fdfc44db7d9e9570987b6a, type: 3}
+  - customerId: shark
+    waitSprite: {fileID: 21300000, guid: a641f0f1748698746a9a5150876a5482, type: 3}
+    eatSprite: {fileID: 21300000, guid: 999df917936540e45ab659982d23e2fe, type: 3}
+  - customerId: angler
+    waitSprite: {fileID: 21300000, guid: ff0d1e4da68782443bd7ccdddb93a42e, type: 3}
+    eatSprite: {fileID: 21300000, guid: f8f1cc204531666439e2fcbf6f6a9725, type: 3}
+  - customerId: blackwhale
+    waitSprite: {fileID: 21300000, guid: a401e79ac5afeb343b5a4d6df7ebf90b, type: 3}
+    eatSprite: {fileID: 21300000, guid: 80e36b35e845d4f439dff4a6d53bdfae, type: 3}

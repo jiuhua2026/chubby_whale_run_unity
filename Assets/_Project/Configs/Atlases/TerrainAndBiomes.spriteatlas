@@ -1,0 +1,157 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!687078895 &4343727234628468602
+SpriteAtlas:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: TerrainAndBiomes
+  m_EditorData:
+    serializedVersion: 2
+    textureSettings:
+      serializedVersion: 2
+      anisoLevel: 0
+      compressionQuality: 0
+      maxTextureSize: 0
+      textureCompression: 0
+      filterMode: 0
+      generateMipMaps: 0
+      readable: 0
+      crunchedCompression: 0
+      sRGB: 1
+    platformSettings: []
+    packingSettings:
+      serializedVersion: 2
+      padding: 4
+      blockOffset: 1
+      allowAlphaSplitting: 0
+      enableRotation: 0
+      enableTightPacking: 0
+      enableAlphaDilation: 0
+    secondaryTextureSettings: {}
+    variantMultiplier: 1
+    packables:
+    - {fileID: 102900000, guid: 3507e3dde7ded70448bc35bd5f9ffad1, type: 3}
+    - {fileID: 102900000, guid: a839b9d76e6ff47429e2876c1b8665c2, type: 3}
+    - {fileID: 102900000, guid: 213aa197120dd994a83ef4d975cc4010, type: 3}
+    - {fileID: 102900000, guid: 5749ba741ff67c14696729a98f60c425, type: 3}
+    - {fileID: 102900000, guid: 3e4632f270e7ad64dbe5f2d51254983c, type: 3}
+    bindAsDefault: 1
+    isAtlasV2: 0
+    cachedData: {fileID: 0}
+    packedSpriteRenderDataKeys:
+    - 5498d4304cd1d4741bf1104b5189b28a: 21300000
+    - a525a6b0e6e3c4242847b8612153857c: 21300000
+    - 922b9da1fb7b99a45ac9431c72f911a0: 21300000
+    - 4d6440f1470a4c447bb5474d7eb10519: 21300000
+    - be9beaa2d2f18434195583af62da8f3d: 21300000
+    - 414914b2d1ca9ff458ecd15bdb112a9d: 21300000
+    - 31789ad2a9497234a9f1c21925256d75: 21300000
+    - 4c66dad29aa6db848a670b69b7001bab: 21300000
+    - 8d9b11e2b07f2da4595aa88744abd1c1: 21300000
+    - 553088837ddac6d4b93db2d995d6ae9f: 21300000
+    - 15e39a34f1621e54abe42324c858decf: 21300000
+    - e7e0f115db6d0814ca6fd4e8d3d7cf10: 21300000
+    - 5ba20916027705249848ad62a2c9e139: 21300000
+    - 88467766d9a44034b8585817edb15c8d: 21300000
+    - e4a09986946355840a8f7782ba4e9f41: 21300000
+    - 7c9844b77d8744f42ad2ef4ea8656c83: 21300000
+    - 5d40ad188640afa4b9df4187551112b1: 21300000
+    - 62525c2885d269744b71d25719db4328: 21300000
+    - a973ac285b48aa64fa7161a6645414e0: 21300000
+    - 22908e3872b1c4c48bb9639b313fe40b: 21300000
+    - a1cc29f80f949454dba3830ddd01e967: 21300000
+    - 726d6a196e108954185cecf6be5bf289: 21300000
+    - 6eea5f8995c123449b941fe7baadb7e6: 21300000
+    - 3dc46ce9b2326574abd5f9207acd588b: 21300000
+    - 84a4d66aab254b34d93ad229ff9d7fef: 21300000
+    - 8644f2cac3ba0cf428f5869bd21b8438: 21300000
+    - 32e3c0eb4ca136441b7131e771cd70a5: 21300000
+    - 13a8330ce5e69e84a812952d1dc57d82: 21300000
+    - 49b47c3cca5ebc04aa119dc8b73e7c5c: 21300000
+    - 0fa4476c790d60e4483b884097d582ab: 21300000
+    - 3173cacc095d2b143a359dce2c6945c5: 21300000
+    - b9c33e9d900c6064abc9d24fbc1a447a: 21300000
+    - 465f5e6e84094b340ab3ba3a44f67a32: 21300000
+    - c37860aead4a88e4181ef7c8c400ed30: 21300000
+    - 4066e57fb095e8b43a4b2bb588b0aa6b: 21300000
+    - 272e05afda12dfa45b57bb6f3aaa56d1: 21300000
+  m_MasterAtlas: {fileID: 0}
+  m_PackedSprites:
+  - {fileID: 21300000, guid: 5498d4304cd1d4741bf1104b5189b28a, type: 3}
+  - {fileID: 21300000, guid: a525a6b0e6e3c4242847b8612153857c, type: 3}
+  - {fileID: 21300000, guid: 922b9da1fb7b99a45ac9431c72f911a0, type: 3}
+  - {fileID: 21300000, guid: 4d6440f1470a4c447bb5474d7eb10519, type: 3}
+  - {fileID: 21300000, guid: be9beaa2d2f18434195583af62da8f3d, type: 3}
+  - {fileID: 21300000, guid: 414914b2d1ca9ff458ecd15bdb112a9d, type: 3}
+  - {fileID: 21300000, guid: 31789ad2a9497234a9f1c21925256d75, type: 3}
+  - {fileID: 21300000, guid: 4c66dad29aa6db848a670b69b7001bab, type: 3}
+  - {fileID: 21300000, guid: 8d9b11e2b07f2da4595aa88744abd1c1, type: 3}
+  - {fileID: 21300000, guid: 553088837ddac6d4b93db2d995d6ae9f, type: 3}
+  - {fileID: 21300000, guid: 15e39a34f1621e54abe42324c858decf, type: 3}
+  - {fileID: 21300000, guid: e7e0f115db6d0814ca6fd4e8d3d7cf10, type: 3}
+  - {fileID: 21300000, guid: 5ba20916027705249848ad62a2c9e139, type: 3}
+  - {fileID: 21300000, guid: 88467766d9a44034b8585817edb15c8d, type: 3}
+  - {fileID: 21300000, guid: e4a09986946355840a8f7782ba4e9f41, type: 3}
+  - {fileID: 21300000, guid: 7c9844b77d8744f42ad2ef4ea8656c83, type: 3}
+  - {fileID: 21300000, guid: 5d40ad188640afa4b9df4187551112b1, type: 3}
+  - {fileID: 21300000, guid: 62525c2885d269744b71d25719db4328, type: 3}
+  - {fileID: 21300000, guid: a973ac285b48aa64fa7161a6645414e0, type: 3}
+  - {fileID: 21300000, guid: 22908e3872b1c4c48bb9639b313fe40b, type: 3}
+  - {fileID: 21300000, guid: a1cc29f80f949454dba3830ddd01e967, type: 3}
+  - {fileID: 21300000, guid: 726d6a196e108954185cecf6be5bf289, type: 3}
+  - {fileID: 21300000, guid: 6eea5f8995c123449b941fe7baadb7e6, type: 3}
+  - {fileID: 21300000, guid: 3dc46ce9b2326574abd5f9207acd588b, type: 3}
+  - {fileID: 21300000, guid: 84a4d66aab254b34d93ad229ff9d7fef, type: 3}
+  - {fileID: 21300000, guid: 8644f2cac3ba0cf428f5869bd21b8438, type: 3}
+  - {fileID: 21300000, guid: 32e3c0eb4ca136441b7131e771cd70a5, type: 3}
+  - {fileID: 21300000, guid: 13a8330ce5e69e84a812952d1dc57d82, type: 3}
+  - {fileID: 21300000, guid: 49b47c3cca5ebc04aa119dc8b73e7c5c, type: 3}
+  - {fileID: 21300000, guid: 0fa4476c790d60e4483b884097d582ab, type: 3}
+  - {fileID: 21300000, guid: 3173cacc095d2b143a359dce2c6945c5, type: 3}
+  - {fileID: 21300000, guid: b9c33e9d900c6064abc9d24fbc1a447a, type: 3}
+  - {fileID: 21300000, guid: 465f5e6e84094b340ab3ba3a44f67a32, type: 3}
+  - {fileID: 21300000, guid: c37860aead4a88e4181ef7c8c400ed30, type: 3}
+  - {fileID: 21300000, guid: 4066e57fb095e8b43a4b2bb588b0aa6b, type: 3}
+  - {fileID: 21300000, guid: 272e05afda12dfa45b57bb6f3aaa56d1, type: 3}
+  m_PackedSpriteNamesToIndex:
+  - over_01
+  - over_03
+  - low_02
+  - hazard_low_barrels
+  - low_01
+  - low_01
+  - over_02
+  - seaweed
+  - low_01
+  - low_02
+  - hazard_low_shiprib
+  - hazard_low_crate
+  - over_01
+  - low_03
+  - hazard_over_mast
+  - star_algae
+  - over_04
+  - hazard_over_ribs
+  - over_04
+  - low_04
+  - nori
+  - low_04
+  - kelp
+  - hazard_over_chain
+  - low_02
+  - over_04
+  - low_03
+  - over_03
+  - over_01
+  - low_03
+  - over_02
+  - hazard_low_anchor
+  - over_02
+  - low_04
+  - over_03
+  - hazard_over_hoist
+  m_RenderDataMap: {}
+  m_Tag: TerrainAndBiomes
+  m_IsVariant: 0

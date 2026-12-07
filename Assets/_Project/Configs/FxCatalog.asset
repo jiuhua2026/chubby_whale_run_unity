@@ -1,0 +1,195 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 290eea1071bb31a40ba36b80e5d1fff2, type: 3}
+  m_Name: FxCatalog
+  m_EditorClassIdentifier: 
+  entries:
+  - key: ambient/fish_school
+    texture: {fileID: 2800000, guid: 8ba2ec1c4004e6241b907bf71b9ca451, type: 3}
+    frameWidth: 136
+    frameHeight: 80
+    frameCount: 72
+    columns: 7
+    fps: 15
+    loop: 1
+    originPx: {x: 68, y: 40}
+  - key: ambient/jellyfish
+    texture: {fileID: 2800000, guid: 6337fc86a0db590489e38f1a37d92f2c, type: 3}
+    frameWidth: 96
+    frameHeight: 120
+    frameCount: 48
+    columns: 8
+    fps: 15
+    loop: 1
+    originPx: {x: 48, y: 38}
+  - key: ambient/bubbles
+    texture: {fileID: 2800000, guid: f54d2d60015ab72488ff4e666ae40e81, type: 3}
+    frameWidth: 104
+    frameHeight: 112
+    frameCount: 60
+    columns: 9
+    fps: 15
+    loop: 1
+    originPx: {x: 52, y: 104}
+  - key: action/dash_poof
+    texture: {fileID: 2800000, guid: d39399f1bee2a35488806689a22604c3, type: 3}
+    frameWidth: 112
+    frameHeight: 92
+    frameCount: 49
+    columns: 7
+    fps: 30
+    loop: 0
+    originPx: {x: 56, y: 80}
+  - key: action/heavy_landing
+    texture: {fileID: 2800000, guid: 79554966467151b4a89c9024bc63393b, type: 3}
+    frameWidth: 176
+    frameHeight: 80
+    frameCount: 49
+    columns: 5
+    fps: 30
+    loop: 0
+    originPx: {x: 88, y: 60}
+  - key: action/crit_hit
+    texture: {fileID: 2800000, guid: 54f3c7b79f9605c4f9d42ebae8761a95, type: 3}
+    frameWidth: 216
+    frameHeight: 136
+    frameCount: 28
+    columns: 5
+    fps: 30
+    loop: 0
+    originPx: {x: 84, y: 106}
+  - key: chase/claw_swipe
+    texture: {fileID: 2800000, guid: 2904e090f98a75f44b2c5af06a27a8a4, type: 3}
+    frameWidth: 128
+    frameHeight: 96
+    frameCount: 28
+    columns: 5
+    fps: 30
+    loop: 0
+    originPx: {x: 36, y: 84}
+  - key: chase/dark_explosion
+    texture: {fileID: 2800000, guid: c14bb3d3e1ec8054bab1abb52b2e8a58, type: 3}
+    frameWidth: 280
+    frameHeight: 248
+    frameCount: 77
+    columns: 9
+    fps: 20
+    loop: 0
+    originPx: {x: 140, y: 206}
+  - key: ui/pixel_dissolve
+    texture: {fileID: 2800000, guid: 897059d400da656439c2c8a2ec04cf49, type: 3}
+    frameWidth: 320
+    frameHeight: 180
+    frameCount: 45
+    columns: 6
+    fps: 20
+    loop: 0
+    originPx: {x: 0, y: 0}
+  - key: wall/pressure_wave
+    texture: {fileID: 2800000, guid: fbdda16fec8ccca4ba998fef23644909, type: 3}
+    frameWidth: 320
+    frameHeight: 180
+    frameCount: 96
+    columns: 8
+    fps: 8
+    loop: 1
+    originPx: {x: 160, y: 170}
+  - key: action/obstacle_break
+    texture: {fileID: 2800000, guid: b564fc2dd095d174e855dda3a87f3bca, type: 3}
+    frameWidth: 260
+    frameHeight: 240
+    frameCount: 109
+    columns: 11
+    fps: 30
+    loop: 0
+    originPx: {x: 130, y: 206}
+  - key: action/bubble_shield_break
+    texture: {fileID: 2800000, guid: 9314d2c01d99c4a499498847e593053e, type: 3}
+    frameWidth: 148
+    frameHeight: 104
+    frameCount: 34
+    columns: 5
+    fps: 30
+    loop: 0
+    originPx: {x: 40, y: 88}
+  - key: action/dash_shockwave
+    texture: {fileID: 2800000, guid: fac5342c91065ac4d87620e443e2aec2, type: 3}
+    frameWidth: 200
+    frameHeight: 112
+    frameCount: 31
+    columns: 5
+    fps: 30
+    loop: 0
+    originPx: {x: 100, y: 96}
+  - key: chase/wall_retreat
+    texture: {fileID: 2800000, guid: d74647dbe0c55574487a1c78bf5a06d8, type: 3}
+    frameWidth: 224
+    frameHeight: 104
+    frameCount: 97
+    columns: 7
+    fps: 30
+    loop: 0
+    originPx: {x: 112, y: 86}
+  - key: chase/skill_warning
+    texture: {fileID: 2800000, guid: 96fb397408a4c1a4898534eef5cde73b, type: 3}
+    frameWidth: 84
+    frameHeight: 104
+    frameCount: 43
+    columns: 8
+    fps: 30
+    loop: 0
+    originPx: {x: 42, y: 92}
+  - key: chase/proj_orb
+    texture: {fileID: 2800000, guid: d33e7b5354809004088bfc1c35acf295, type: 3}
+    frameWidth: 168
+    frameHeight: 160
+    frameCount: 96
+    columns: 10
+    fps: 30
+    loop: 1
+    originPx: {x: 84, y: 150}
+  - key: chase/proj_lance
+    texture: {fileID: 2800000, guid: ed9aeef178536494e9f5bcfdff67e40c, type: 3}
+    frameWidth: 176
+    frameHeight: 64
+    frameCount: 24
+    columns: 3
+    fps: 30
+    loop: 1
+    originPx: {x: 146, y: 32}
+  - key: shop/coin_burst
+    texture: {fileID: 2800000, guid: 6aa2cd1917eec4e48bea9e705fa082a0, type: 3}
+    frameWidth: 112
+    frameHeight: 108
+    frameCount: 42
+    columns: 7
+    fps: 30
+    loop: 0
+    originPx: {x: 56, y: 94}
+  - key: shop/customer_happy
+    texture: {fileID: 2800000, guid: f2dacee54c1fdd442aaa6ec2f92c6320, type: 3}
+    frameWidth: 56
+    frameHeight: 60
+    frameCount: 36
+    columns: 7
+    fps: 30
+    loop: 1
+    originPx: {x: 28, y: 52}
+  - key: shop/confetti
+    texture: {fileID: 2800000, guid: 7e8f08a3e97986d4b9b4c0c51020eac7, type: 3}
+    frameWidth: 200
+    frameHeight: 140
+    frameCount: 103
+    columns: 9
+    fps: 30
+    loop: 0
+    originPx: {x: 100, y: 126}

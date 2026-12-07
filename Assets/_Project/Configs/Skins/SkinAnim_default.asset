@@ -1,0 +1,170 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8077d04658ce84648ae1cde52b88d005, type: 3}
+  m_Name: SkinAnim_default
+  m_EditorClassIdentifier: 
+  skinId: default
+  run:
+    action: run
+    uniformHeight: 1
+    medianHeightPx: 132
+    frames:
+    - sprite: {fileID: 21300000, guid: d0527b1a98ab01744b79cb1dac6d2e3b, type: 3}
+      widthPx: 115
+      heightPx: 131
+      anchorXPx: 65.33
+      anchorYPx: 130.2
+    - sprite: {fileID: 21300000, guid: 2b086012316a89943aca596d9de55e90, type: 3}
+      widthPx: 117
+      heightPx: 131
+      anchorXPx: 67.2
+      anchorYPx: 130.66
+    - sprite: {fileID: 21300000, guid: 050e1a22a85f2f748b68e07b66af441a, type: 3}
+      widthPx: 112
+      heightPx: 132
+      anchorXPx: 62.52
+      anchorYPx: 131.6
+    - sprite: {fileID: 21300000, guid: 79ad5f5e421937040b8608d47acd68e9, type: 3}
+      widthPx: 116
+      heightPx: 132
+      anchorXPx: 66.27
+      anchorYPx: 131.6
+    - sprite: {fileID: 21300000, guid: 74d1a17d28a509e4d9c09266842b79d3, type: 3}
+      widthPx: 118
+      heightPx: 132
+      anchorXPx: 68.14
+      anchorYPx: 131.13
+    - sprite: {fileID: 21300000, guid: 8d3a31fbf67524c42871b532427aad82, type: 3}
+      widthPx: 118
+      heightPx: 133
+      anchorXPx: 68.61
+      anchorYPx: 132.54
+    - sprite: {fileID: 21300000, guid: 75abd001d6fc2fe4f9e154b45e163872, type: 3}
+      widthPx: 115
+      heightPx: 134
+      anchorXPx: 65.8
+      anchorYPx: 133.47
+    - sprite: {fileID: 21300000, guid: 4eaf27a2fd1f5a54984a70ccf0578f09, type: 3}
+      widthPx: 117
+      heightPx: 132
+      anchorXPx: 67.2
+      anchorYPx: 131.13
+  jump:
+    action: jump
+    uniformHeight: 1
+    medianHeightPx: 131.5
+    frames:
+    - sprite: {fileID: 21300000, guid: 368b258939552a34cb1f759407f14f75, type: 3}
+      widthPx: 102
+      heightPx: 107
+      anchorXPx: 59.59
+      anchorYPx: 106.49
+    - sprite: {fileID: 21300000, guid: 8b08ce8f76f57fc4f81f8333b2452cda, type: 3}
+      widthPx: 91
+      heightPx: 141
+      anchorXPx: 55.44
+      anchorYPx: 140.19
+    - sprite: {fileID: 21300000, guid: 529ed14bdf407ff4fb8212c5b5910aeb, type: 3}
+      widthPx: 99
+      heightPx: 139
+      anchorXPx: 55.44
+      anchorYPx: 138.24
+    - sprite: {fileID: 21300000, guid: 4dcc554c8329a354fa865f75f6a35d1d, type: 3}
+      widthPx: 94
+      heightPx: 132
+      anchorXPx: 48.11
+      anchorYPx: 131.4
+    - sprite: {fileID: 21300000, guid: 9c04becd2c8297c47a869be075488463, type: 3}
+      widthPx: 94
+      heightPx: 131
+      anchorXPx: 47.63
+      anchorYPx: 130.91
+    - sprite: {fileID: 21300000, guid: 08c172c1e334abb45a78f531b7a522ad, type: 3}
+      widthPx: 101
+      heightPx: 125
+      anchorXPx: 55.44
+      anchorYPx: 124.07
+    - sprite: {fileID: 21300000, guid: 3a5a5c83c32adbc45935adf8c346aece, type: 3}
+      widthPx: 103
+      heightPx: 127
+      anchorXPx: 53
+      anchorYPx: 127
+    - sprite: {fileID: 21300000, guid: c1d284eab50bed847baf7abac1ee0f41, type: 3}
+      widthPx: 99
+      heightPx: 132
+      anchorXPx: 52.02
+      anchorYPx: 131.4
+    - sprite: {fileID: 21300000, guid: 6104ce64415e0e44d9c05eb7a477fa83, type: 3}
+      widthPx: 104
+      heightPx: 109
+      anchorXPx: 65.7
+      anchorYPx: 108.93
+    - sprite: {fileID: 21300000, guid: e4544898e1316a045b42f78f325c9de6, type: 3}
+      widthPx: 97
+      heightPx: 137
+      anchorXPx: 53.49
+      anchorYPx: 136.77
+  slide:
+    action: slide
+    uniformHeight: 1
+    medianHeightPx: 121
+    frames:
+    - sprite: {fileID: 21300000, guid: 716e837f6a42fa44c80b2ebe6bb7ba2d, type: 3}
+      widthPx: 125
+      heightPx: 141
+      anchorXPx: 76.2
+      anchorYPx: 140.27
+    - sprite: {fileID: 21300000, guid: e0c052921b017fc408e0626ff99ceb1a, type: 3}
+      widthPx: 131
+      heightPx: 120
+      anchorXPx: 74.88
+      anchorYPx: 119.7
+    - sprite: {fileID: 21300000, guid: 2c6a04ff5499ffc4cb06afbe48a1dac1, type: 3}
+      widthPx: 136
+      heightPx: 94
+      anchorXPx: 83.32
+      anchorYPx: 93.34
+    - sprite: {fileID: 21300000, guid: 2925fc85782985d429976bcad1ee540f, type: 3}
+      widthPx: 132
+      heightPx: 89
+      anchorXPx: 80.68
+      anchorYPx: 88.06
+    - sprite: {fileID: 21300000, guid: c950447c5e6ab9742a0075b02f89e250, type: 3}
+      widthPx: 136
+      heightPx: 86
+      anchorXPx: 84.11
+      anchorYPx: 85.43
+    - sprite: {fileID: 21300000, guid: cb0831c5a7adf604b88e82536cbd8807, type: 3}
+      widthPx: 137
+      heightPx: 107
+      anchorXPx: 85.69
+      anchorYPx: 105.99
+    - sprite: {fileID: 21300000, guid: 54beb78e167847447bc99badf912e54b, type: 3}
+      widthPx: 124
+      heightPx: 122
+      anchorXPx: 75.67
+      anchorYPx: 121.81
+    - sprite: {fileID: 21300000, guid: ae142b73c49ff2b4faed3de34d6dc44b, type: 3}
+      widthPx: 114
+      heightPx: 136
+      anchorXPx: 67.5
+      anchorYPx: 134.99
+    - sprite: {fileID: 21300000, guid: 9dfc51b2834539e4f9b1ba2fced6ab84, type: 3}
+      widthPx: 110
+      heightPx: 147
+      anchorXPx: 62.49
+      anchorYPx: 146.59
+    - sprite: {fileID: 21300000, guid: f105099835e06f04bb0c7115ed216280, type: 3}
+      widthPx: 113
+      heightPx: 151
+      anchorXPx: 64.6
+      anchorYPx: 150.81

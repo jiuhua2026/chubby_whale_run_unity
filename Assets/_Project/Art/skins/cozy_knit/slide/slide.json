@@ -1,0 +1,210 @@
+{
+  "action": "slide",
+  "source": "cozy_knit_slide_spritesheet.png",
+  "sourceSize": [
+    1500,
+    600
+  ],
+  "sourceScale": 2.08,
+  "normalizedScale": 1.0,
+  "resampleFactor": 0.480769,
+  "fps": 12,
+  "colorMatch": {
+    "method": "histogram_specification(RGB→HSV-SV)",
+    "reference": "run",
+    "svRefine": true
+  },
+  "anchorNote": "anchorX 逐帧取头部区域水平中心；anchorY 逐帧取轮廓最低点（脚底） —— 两轴都归一化，帧内排版位移全部归零",
+  "bands": [
+    {
+      "index": 0,
+      "y": [
+        11,
+        284
+      ],
+      "anchorY": 136.54,
+      "frames": 5
+    },
+    {
+      "index": 1,
+      "y": [
+        307,
+        584
+      ],
+      "anchorY": 280.77,
+      "frames": 5
+    }
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "band": 0,
+      "file": "slide_00.png",
+      "w": 114,
+      "h": 132,
+      "anchorX": 63.46,
+      "anchorY": 131.25,
+      "anchorYBand": 131.25,
+      "srcBbox": [
+        31,
+        11,
+        268,
+        284
+      ],
+      "srcCx": 163.0
+    },
+    {
+      "index": 1,
+      "band": 0,
+      "file": "slide_01.png",
+      "w": 120,
+      "h": 123,
+      "anchorX": 64.66,
+      "anchorY": 122.6,
+      "anchorYBand": 122.6,
+      "srcBbox": [
+        325,
+        29,
+        573,
+        284
+      ],
+      "srcCx": 459.5
+    },
+    {
+      "index": 2,
+      "band": 0,
+      "file": "slide_02.png",
+      "w": 130,
+      "h": 94,
+      "anchorX": 76.2,
+      "anchorY": 93.75,
+      "anchorYBand": 93.75,
+      "srcBbox": [
+        615,
+        89,
+        884,
+        284
+      ],
+      "srcCx": 773.5
+    },
+    {
+      "index": 3,
+      "band": 0,
+      "file": "slide_03.png",
+      "w": 129,
+      "h": 95,
+      "anchorX": 75.96,
+      "anchorY": 94.23,
+      "anchorYBand": 94.23,
+      "srcBbox": [
+        915,
+        88,
+        1182,
+        284
+      ],
+      "srcCx": 1073.0
+    },
+    {
+      "index": 4,
+      "band": 0,
+      "file": "slide_04.png",
+      "w": 133,
+      "h": 89,
+      "anchorX": 78.85,
+      "anchorY": 88.94,
+      "anchorYBand": 88.94,
+      "srcBbox": [
+        1212,
+        99,
+        1487,
+        284
+      ],
+      "srcCx": 1376.0
+    },
+    {
+      "index": 5,
+      "band": 1,
+      "file": "slide_05.png",
+      "w": 137,
+      "h": 103,
+      "anchorX": 79.81,
+      "anchorY": 102.4,
+      "anchorYBand": 102.4,
+      "srcBbox": [
+        7,
+        371,
+        291,
+        584
+      ],
+      "srcCx": 173.0
+    },
+    {
+      "index": 6,
+      "band": 1,
+      "file": "slide_06.png",
+      "w": 135,
+      "h": 111,
+      "anchorX": 77.4,
+      "anchorY": 110.58,
+      "anchorYBand": 110.58,
+      "srcBbox": [
+        309,
+        354,
+        589,
+        584
+      ],
+      "srcCx": 470.0
+    },
+    {
+      "index": 7,
+      "band": 1,
+      "file": "slide_07.png",
+      "w": 115,
+      "h": 129,
+      "anchorX": 63.7,
+      "anchorY": 128.85,
+      "anchorYBand": 128.85,
+      "srcBbox": [
+        630,
+        316,
+        869,
+        584
+      ],
+      "srcCx": 762.5
+    },
+    {
+      "index": 8,
+      "band": 1,
+      "file": "slide_08.png",
+      "w": 109,
+      "h": 134,
+      "anchorX": 57.45,
+      "anchorY": 133.17,
+      "anchorYBand": 133.17,
+      "srcBbox": [
+        937,
+        307,
+        1162,
+        584
+      ],
+      "srcCx": 1056.5
+    },
+    {
+      "index": 9,
+      "band": 1,
+      "file": "slide_09.png",
+      "w": 112,
+      "h": 131,
+      "anchorX": 61.06,
+      "anchorY": 130.77,
+      "anchorYBand": 130.77,
+      "srcBbox": [
+        1233,
+        312,
+        1466,
+        584
+      ],
+      "srcCx": 1360.0
+    }
+  ]
+}

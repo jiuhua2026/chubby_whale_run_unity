@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 486d8882913a242419a15fb90b1d2503, type: 3}
+  m_Name: AudioCatalog
+  m_EditorClassIdentifier: 
+  sfxEntries:
+  - key: jump
+    clip: {fileID: 8300000, guid: df8df657113f7a74f95fa08683ec5ed7, type: 3}
+  - key: heavy_land
+    clip: {fileID: 8300000, guid: 28bc8f412f547994d9bce512b153ee20, type: 3}
+  - key: near_miss
+    clip: {fileID: 8300000, guid: abbb967e8f1aaf1488bca7a5a47f4869, type: 3}
+  - key: dash_ready
+    clip: {fileID: 8300000, guid: d17cd8d7870023942bc09cfe44aa7e7f, type: 3}
+  - key: dash
+    clip: {fileID: 8300000, guid: d5b4a598ed382c245af61a07ddf22f7c, type: 3}
+  - key: hit
+    clip: {fileID: 8300000, guid: 55382b4dc16ec72439352ce660c39f93, type: 3}
+  - key: fall
+    clip: {fileID: 8300000, guid: 85f5d324ec291a14ca32907d6ccc41ac, type: 3}
+  - key: chase_warning
+    clip: {fileID: 8300000, guid: 33801bcf60105d64d941971281eb1fd0, type: 3}
+  - key: chase_heartbeat
+    clip: {fileID: 8300000, guid: 004681afc2763ab43b32558504f9f1f2, type: 3}
+  - key: chase_bite
+    clip: {fileID: 8300000, guid: 8def56fb7d71e8744abbd3ac3d1b83bc, type: 3}
+  - key: ui_move
+    clip: {fileID: 8300000, guid: e5af5a3757a57e54d977a2b1a935768f, type: 3}
+  - key: ui_confirm
+    clip: {fileID: 8300000, guid: 98edee079af3c744f8cf2317b98989be, type: 3}
+  - key: intro_buildup
+    clip: {fileID: 8300000, guid: ac180cf9b7447344997783336a548ef4, type: 3}
+  - key: intro_whoosh
+    clip: {fileID: 8300000, guid: c2919ea37d98ace4cbc874314d27eae7, type: 3}
+  - key: intro_impact
+    clip: {fileID: 8300000, guid: db30d20754df8234c8bd415d1d3ab3c8, type: 3}
+  - key: shop_cook
+    clip: {fileID: 8300000, guid: c4d996ab6e77b3944aa562159e210670, type: 3}
+  - key: shop_crisp
+    clip: {fileID: 8300000, guid: aee94d23917ba2e459ba1d62face7f80, type: 3}
+  - key: shop_serve
+    clip: {fileID: 8300000, guid: 1e7658efc0f007644a32fc7a6e81ae64, type: 3}
+  - key: shop_coin
+    clip: {fileID: 8300000, guid: 45dc0ec7034831a439cbb8e9ddc81604, type: 3}
+  - key: shop_zone_cue
+    clip: {fileID: 8300000, guid: 8574cef51df9db940bf6c0ffe2d37694, type: 3}
+  - key: biome_shift
+    clip: {fileID: 8300000, guid: a2db5a54bdc90cd46af61184f569aca5, type: 3}
+  bgmEntries:
+  - key: menu
+    clip: {fileID: 8300000, guid: 86e94726a4ef1f84587a178c1182ea86, type: 3}
+    baseDb: -11.5
+  - key: run
+    clip: {fileID: 8300000, guid: 2147290135e681247bb73a23669777d2, type: 3}
+    baseDb: -10.5
+  - key: chase
+    clip: {fileID: 8300000, guid: 8e33dfa01ad9bfb4e84b229910dbb204, type: 3}
+    baseDb: -10.5
+  - key: shop
+    clip: {fileID: 8300000, guid: 7ce22824c748c3942b1c2579726a0546, type: 3}
+    baseDb: -11.5

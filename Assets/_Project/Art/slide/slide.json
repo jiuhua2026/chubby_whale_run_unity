@@ -1,0 +1,210 @@
+{
+  "action": "slide",
+  "source": "whale_maid_slide_5x2_v2_1796091005699.jpg",
+  "sourceSize": [
+    1376,
+    768
+  ],
+  "sourceScale": 1.8964,
+  "normalizedScale": 1.0,
+  "resampleFactor": 0.527317,
+  "fps": 12,
+  "colorMatch": {
+    "method": "histogram_specification(RGB->HSV-SV)",
+    "reference": "deep_sea_maid_whale_run_4x2_1796090967945.jpg",
+    "svRefine": true
+  },
+  "anchorNote": "anchorX 逐帧取头部区域水平中心；anchorY 逐帧取轮廓最低点（脚底）",
+  "bands": [
+    {
+      "index": 0,
+      "y": [
+        62,
+        332
+      ],
+      "anchorY": 175.07,
+      "frames": 5
+    },
+    {
+      "index": 1,
+      "y": [
+        430,
+        719
+      ],
+      "anchorY": 379.14,
+      "frames": 5
+    }
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "band": 0,
+      "file": "slide_00.png",
+      "w": 125,
+      "h": 141,
+      "anchorX": 76.2,
+      "anchorY": 140.27,
+      "anchorYBand": 142.38,
+      "srcBbox": [
+        24,
+        62,
+        260,
+        328
+      ],
+      "srcCx": 168.5
+    },
+    {
+      "index": 1,
+      "band": 0,
+      "file": "slide_01.png",
+      "w": 131,
+      "h": 120,
+      "anchorX": 74.88,
+      "anchorY": 119.7,
+      "anchorYBand": 121.81,
+      "srcBbox": [
+        281,
+        101,
+        528,
+        328
+      ],
+      "srcCx": 423.0
+    },
+    {
+      "index": 2,
+      "band": 0,
+      "file": "slide_02.png",
+      "w": 136,
+      "h": 94,
+      "anchorX": 83.32,
+      "anchorY": 93.34,
+      "anchorYBand": 94.92,
+      "srcBbox": [
+        538,
+        152,
+        795,
+        329
+      ],
+      "srcCx": 696.0
+    },
+    {
+      "index": 3,
+      "band": 0,
+      "file": "slide_03.png",
+      "w": 132,
+      "h": 89,
+      "anchorX": 80.68,
+      "anchorY": 88.06,
+      "anchorYBand": 88.06,
+      "srcBbox": [
+        819,
+        165,
+        1069,
+        332
+      ],
+      "srcCx": 972.0
+    },
+    {
+      "index": 4,
+      "band": 0,
+      "file": "slide_04.png",
+      "w": 136,
+      "h": 86,
+      "anchorX": 84.11,
+      "anchorY": 85.43,
+      "anchorYBand": 85.43,
+      "srcBbox": [
+        1092,
+        170,
+        1349,
+        332
+      ],
+      "srcCx": 1251.5
+    },
+    {
+      "index": 5,
+      "band": 1,
+      "file": "slide_05.png",
+      "w": 137,
+      "h": 107,
+      "anchorX": 85.69,
+      "anchorY": 105.99,
+      "anchorYBand": 105.99,
+      "srcBbox": [
+        30,
+        518,
+        288,
+        719
+      ],
+      "srcCx": 192.5
+    },
+    {
+      "index": 6,
+      "band": 1,
+      "file": "slide_06.png",
+      "w": 124,
+      "h": 122,
+      "anchorX": 75.67,
+      "anchorY": 121.81,
+      "anchorYBand": 122.86,
+      "srcBbox": [
+        315,
+        486,
+        549,
+        717
+      ],
+      "srcCx": 458.5
+    },
+    {
+      "index": 7,
+      "band": 1,
+      "file": "slide_07.png",
+      "w": 114,
+      "h": 136,
+      "anchorX": 67.5,
+      "anchorY": 134.99,
+      "anchorYBand": 136.05,
+      "srcBbox": [
+        582,
+        461,
+        798,
+        717
+      ],
+      "srcCx": 710.0
+    },
+    {
+      "index": 8,
+      "band": 1,
+      "file": "slide_08.png",
+      "w": 110,
+      "h": 147,
+      "anchorX": 62.49,
+      "anchorY": 146.59,
+      "anchorYBand": 147.65,
+      "srcBbox": [
+        844,
+        439,
+        1051,
+        717
+      ],
+      "srcCx": 962.5
+    },
+    {
+      "index": 9,
+      "band": 1,
+      "file": "slide_09.png",
+      "w": 113,
+      "h": 151,
+      "anchorX": 64.6,
+      "anchorY": 150.81,
+      "anchorYBand": 152.39,
+      "srcBbox": [
+        1101,
+        430,
+        1315,
+        716
+      ],
+      "srcCx": 1223.5
+    }
+  ]
+}

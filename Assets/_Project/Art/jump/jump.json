@@ -1,0 +1,210 @@
+{
+  "action": "jump",
+  "source": "deep_sea_maid_whale_jump_5x2_1796091521628.jpg",
+  "sourceSize": [
+    1376,
+    768
+  ],
+  "sourceScale": 2.0472,
+  "normalizedScale": 1.0,
+  "resampleFactor": 0.488465,
+  "fps": 12,
+  "colorMatch": {
+    "method": "histogram_specification(RGB->HSV-SV)",
+    "reference": "deep_sea_maid_whale_run_4x2_1796090967945.jpg",
+    "svRefine": true
+  },
+  "anchorNote": "anchorX 逐帧取头部区域水平中心；anchorY 逐帧取轮廓最低点（脚底）",
+  "bands": [
+    {
+      "index": 0,
+      "y": [
+        41,
+        349
+      ],
+      "anchorY": 170.47,
+      "frames": 5
+    },
+    {
+      "index": 1,
+      "y": [
+        430,
+        731
+      ],
+      "anchorY": 357.07,
+      "frames": 5
+    }
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "band": 0,
+      "file": "jump_00.png",
+      "w": 102,
+      "h": 107,
+      "anchorX": 59.59,
+      "anchorY": 106.49,
+      "anchorYBand": 106.49,
+      "srcBbox": [
+        47,
+        131,
+        255,
+        349
+      ],
+      "srcCx": 169.0
+    },
+    {
+      "index": 1,
+      "band": 0,
+      "file": "jump_01.png",
+      "w": 91,
+      "h": 141,
+      "anchorX": 55.44,
+      "anchorY": 140.19,
+      "anchorYBand": 140.19,
+      "srcBbox": [
+        327,
+        62,
+        513,
+        349
+      ],
+      "srcCx": 440.5
+    },
+    {
+      "index": 2,
+      "band": 0,
+      "file": "jump_02.png",
+      "w": 99,
+      "h": 139,
+      "anchorX": 55.44,
+      "anchorY": 138.24,
+      "anchorYBand": 144.1,
+      "srcBbox": [
+        596,
+        54,
+        797,
+        337
+      ],
+      "srcCx": 709.5
+    },
+    {
+      "index": 3,
+      "band": 0,
+      "file": "jump_03.png",
+      "w": 94,
+      "h": 132,
+      "anchorX": 48.11,
+      "anchorY": 131.4,
+      "anchorYBand": 140.68,
+      "srcBbox": [
+        876,
+        61,
+        1068,
+        330
+      ],
+      "srcCx": 974.5
+    },
+    {
+      "index": 4,
+      "band": 0,
+      "file": "jump_04.png",
+      "w": 94,
+      "h": 131,
+      "anchorX": 47.63,
+      "anchorY": 130.91,
+      "anchorYBand": 150.45,
+      "srcBbox": [
+        1136,
+        41,
+        1328,
+        309
+      ],
+      "srcCx": 1233.5
+    },
+    {
+      "index": 5,
+      "band": 1,
+      "file": "jump_05.png",
+      "w": 101,
+      "h": 125,
+      "anchorX": 55.44,
+      "anchorY": 124.07,
+      "anchorYBand": 147.03,
+      "srcBbox": [
+        37,
+        430,
+        243,
+        684
+      ],
+      "srcCx": 150.5
+    },
+    {
+      "index": 6,
+      "band": 1,
+      "file": "jump_06.png",
+      "w": 103,
+      "h": 127,
+      "anchorX": 53.0,
+      "anchorY": 127.0,
+      "anchorYBand": 141.65,
+      "srcBbox": [
+        315,
+        441,
+        524,
+        701
+      ],
+      "srcCx": 423.5
+    },
+    {
+      "index": 7,
+      "band": 1,
+      "file": "jump_07.png",
+      "w": 99,
+      "h": 132,
+      "anchorX": 52.02,
+      "anchorY": 131.4,
+      "anchorYBand": 131.89,
+      "srcBbox": [
+        591,
+        461,
+        792,
+        730
+      ],
+      "srcCx": 697.5
+    },
+    {
+      "index": 8,
+      "band": 1,
+      "file": "jump_08.png",
+      "w": 104,
+      "h": 109,
+      "anchorX": 65.7,
+      "anchorY": 108.93,
+      "anchorYBand": 108.93,
+      "srcBbox": [
+        855,
+        508,
+        1067,
+        731
+      ],
+      "srcCx": 989.5
+    },
+    {
+      "index": 9,
+      "band": 1,
+      "file": "jump_09.png",
+      "w": 97,
+      "h": 137,
+      "anchorX": 53.49,
+      "anchorY": 136.77,
+      "anchorYBand": 137.26,
+      "srcBbox": [
+        1127,
+        450,
+        1324,
+        730
+      ],
+      "srcCx": 1236.5
+    }
+  ]
+}

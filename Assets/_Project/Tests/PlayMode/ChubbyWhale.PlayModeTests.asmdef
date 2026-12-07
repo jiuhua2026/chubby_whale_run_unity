@@ -1,0 +1,22 @@
+{
+  "name": "ChubbyWhale.PlayModeTests",
+  "rootNamespace": "ChubbyWhale.PlayModeTests",
+  "references": [
+    "ChubbyWhale.Runtime",
+    "Unity.TextMeshPro"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

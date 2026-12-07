@@ -1,0 +1,210 @@
+{
+  "action": "jump",
+  "source": "cozy_knit_jump_spritesheet.png",
+  "sourceSize": [
+    1024,
+    1024
+  ],
+  "sourceScale": 1.84,
+  "normalizedScale": 1.0,
+  "resampleFactor": 0.543478,
+  "fps": 12,
+  "colorMatch": {
+    "method": "histogram_specification(RGB→HSV-SV)",
+    "reference": "run",
+    "svRefine": true
+  },
+  "anchorNote": "anchorX 逐帧取头部区域水平中心；anchorY 逐帧取轮廓最低点（脚底） —— 两轴都归一化，帧内排版位移全部归零",
+  "bands": [
+    {
+      "index": 0,
+      "y": [
+        112,
+        398
+      ],
+      "anchorY": 216.3,
+      "frames": 5
+    },
+    {
+      "index": 1,
+      "y": [
+        573,
+        862
+      ],
+      "anchorY": 468.48,
+      "frames": 5
+    }
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "band": 0,
+      "file": "jump_00.png",
+      "w": 108,
+      "h": 103,
+      "anchorX": 60.05,
+      "anchorY": 102.72,
+      "anchorYBand": 103.8,
+      "srcBbox": [
+        5,
+        207,
+        202,
+        396
+      ],
+      "srcCx": 115.5
+    },
+    {
+      "index": 1,
+      "band": 0,
+      "file": "jump_01.png",
+      "w": 101,
+      "h": 143,
+      "anchorX": 51.09,
+      "anchorY": 142.93,
+      "anchorYBand": 144.02,
+      "srcBbox": [
+        212,
+        133,
+        396,
+        396
+      ],
+      "srcCx": 306.0
+    },
+    {
+      "index": 2,
+      "band": 0,
+      "file": "jump_02.png",
+      "w": 96,
+      "h": 143,
+      "anchorX": 48.37,
+      "anchorY": 142.39,
+      "anchorYBand": 155.43,
+      "srcBbox": [
+        414,
+        112,
+        590,
+        374
+      ],
+      "srcCx": 503.0
+    },
+    {
+      "index": 3,
+      "band": 0,
+      "file": "jump_03.png",
+      "w": 104,
+      "h": 139,
+      "anchorX": 54.35,
+      "anchorY": 138.59,
+      "anchorYBand": 140.76,
+      "srcBbox": [
+        600,
+        139,
+        790,
+        394
+      ],
+      "srcCx": 700.0
+    },
+    {
+      "index": 4,
+      "band": 0,
+      "file": "jump_04.png",
+      "w": 108,
+      "h": 148,
+      "anchorX": 54.35,
+      "anchorY": 147.28,
+      "anchorYBand": 147.28,
+      "srcBbox": [
+        813,
+        127,
+        1010,
+        398
+      ],
+      "srcCx": 913.0
+    },
+    {
+      "index": 5,
+      "band": 1,
+      "file": "jump_05.png",
+      "w": 101,
+      "h": 150,
+      "anchorX": 50.0,
+      "anchorY": 149.46,
+      "anchorYBand": 156.52,
+      "srcBbox": [
+        6,
+        574,
+        190,
+        849
+      ],
+      "srcCx": 98.0
+    },
+    {
+      "index": 6,
+      "band": 1,
+      "file": "jump_06.png",
+      "w": 97,
+      "h": 153,
+      "anchorX": 48.37,
+      "anchorY": 152.72,
+      "anchorYBand": 157.07,
+      "srcBbox": [
+        212,
+        573,
+        390,
+        854
+      ],
+      "srcCx": 301.0
+    },
+    {
+      "index": 7,
+      "band": 1,
+      "file": "jump_07.png",
+      "w": 107,
+      "h": 120,
+      "anchorX": 54.35,
+      "anchorY": 119.57,
+      "anchorYBand": 119.57,
+      "srcBbox": [
+        409,
+        642,
+        605,
+        862
+      ],
+      "srcCx": 509.0
+    },
+    {
+      "index": 8,
+      "band": 1,
+      "file": "jump_08.png",
+      "w": 108,
+      "h": 97,
+      "anchorX": 58.42,
+      "anchorY": 96.74,
+      "anchorYBand": 97.28,
+      "srcBbox": [
+        615,
+        683,
+        813,
+        861
+      ],
+      "srcCx": 722.5
+    },
+    {
+      "index": 9,
+      "band": 1,
+      "file": "jump_09.png",
+      "w": 99,
+      "h": 138,
+      "anchorX": 58.15,
+      "anchorY": 136.96,
+      "anchorYBand": 136.96,
+      "srcBbox": [
+        821,
+        610,
+        1003,
+        862
+      ],
+      "srcCx": 928.0
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+{
+  "action": "run",
+  "source": "cozy_knit_run_spritesheet.png",
+  "sourceSize": [
+    1024,
+    1024
+  ],
+  "sourceScale": 2.08,
+  "normalizedScale": 1.0,
+  "resampleFactor": 0.480769,
+  "fps": 12,
+  "colorMatch": null,
+  "anchorNote": "anchorX 逐帧取头部区域水平中心；anchorY 逐帧取轮廓最低点（脚底） —— 两轴都归一化，帧内排版位移全部归零",
+  "bands": [
+    {
+      "index": 0,
+      "y": [
+        116,
+        395
+      ],
+      "anchorY": 189.9,
+      "frames": 4
+    },
+    {
+      "index": 1,
+      "y": [
+        585,
+        861
+      ],
+      "anchorY": 413.94,
+      "frames": 4
+    }
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "band": 0,
+      "file": "run_00.png",
+      "w": 114,
+      "h": 132,
+      "anchorX": 63.46,
+      "anchorY": 131.73,
+      "anchorYBand": 131.73,
+      "srcBbox": [
+        7,
+        121,
+        244,
+        395
+      ],
+      "srcCx": 139.0
+    },
+    {
+      "index": 1,
+      "band": 0,
+      "file": "run_01.png",
+      "w": 116,
+      "h": 131,
+      "anchorX": 63.7,
+      "anchorY": 130.29,
+      "anchorYBand": 130.29,
+      "srcBbox": [
+        258,
+        124,
+        499,
+        395
+      ],
+      "srcCx": 390.5
+    },
+    {
+      "index": 2,
+      "band": 0,
+      "file": "run_02.png",
+      "w": 113,
+      "h": 135,
+      "anchorX": 61.54,
+      "anchorY": 134.13,
+      "anchorYBand": 134.13,
+      "srcBbox": [
+        520,
+        116,
+        754,
+        395
+      ],
+      "srcCx": 648.0
+    },
+    {
+      "index": 3,
+      "band": 0,
+      "file": "run_03.png",
+      "w": 116,
+      "h": 133,
+      "anchorX": 62.74,
+      "anchorY": 132.69,
+      "anchorYBand": 133.17,
+      "srcBbox": [
+        766,
+        118,
+        1006,
+        394
+      ],
+      "srcCx": 896.5
+    },
+    {
+      "index": 4,
+      "band": 1,
+      "file": "run_04.png",
+      "w": 114,
+      "h": 131,
+      "anchorX": 63.46,
+      "anchorY": 130.77,
+      "anchorYBand": 131.73,
+      "srcBbox": [
+        7,
+        587,
+        244,
+        859
+      ],
+      "srcCx": 139.0
+    },
+    {
+      "index": 5,
+      "band": 1,
+      "file": "run_05.png",
+      "w": 115,
+      "h": 129,
+      "anchorX": 63.7,
+      "anchorY": 128.37,
+      "anchorYBand": 128.37,
+      "srcBbox": [
+        263,
+        594,
+        502,
+        861
+      ],
+      "srcCx": 395.5
+    },
+    {
+      "index": 6,
+      "band": 1,
+      "file": "run_06.png",
+      "w": 109,
+      "h": 133,
+      "anchorX": 57.93,
+      "anchorY": 132.69,
+      "anchorYBand": 132.69,
+      "srcBbox": [
+        523,
+        585,
+        748,
+        861
+      ],
+      "srcCx": 643.5
+    },
+    {
+      "index": 7,
+      "band": 1,
+      "file": "run_07.png",
+      "w": 112,
+      "h": 131,
+      "anchorX": 61.06,
+      "anchorY": 130.77,
+      "anchorYBand": 132.69,
+      "srcBbox": [
+        772,
+        585,
+        1005,
+        857
+      ],
+      "srcCx": 899.0
+    }
+  ]
+}

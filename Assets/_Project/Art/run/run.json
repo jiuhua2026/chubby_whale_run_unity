@@ -1,0 +1,172 @@
+{
+  "action": "run",
+  "source": "deep_sea_maid_whale_run_4x2_1796090967945.jpg",
+  "sourceSize": [
+    1376,
+    768
+  ],
+  "sourceScale": 2.1353,
+  "normalizedScale": 1.0,
+  "resampleFactor": 0.468327,
+  "fps": 20,
+  "colorMatch": null,
+  "anchorNote": "anchorX 逐帧取头部区域水平中心；anchorY 逐帧取轮廓最低点（脚底）",
+  "bands": [
+    {
+      "index": 0,
+      "y": [
+        61,
+        342
+      ],
+      "anchorY": 160.17,
+      "frames": 4
+    },
+    {
+      "index": 1,
+      "y": [
+        434,
+        718
+      ],
+      "anchorY": 336.26,
+      "frames": 4
+    }
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "band": 0,
+      "file": "run_00.png",
+      "w": 115,
+      "h": 131,
+      "anchorX": 65.33,
+      "anchorY": 130.2,
+      "anchorYBand": 130.66,
+      "srcBbox": [
+        48,
+        63,
+        292,
+        341
+      ],
+      "srcCx": 191.5
+    },
+    {
+      "index": 1,
+      "band": 0,
+      "file": "run_01.png",
+      "w": 117,
+      "h": 131,
+      "anchorX": 67.2,
+      "anchorY": 130.66,
+      "anchorYBand": 130.66,
+      "srcBbox": [
+        389,
+        63,
+        637,
+        342
+      ],
+      "srcCx": 532.5
+    },
+    {
+      "index": 2,
+      "band": 0,
+      "file": "run_02.png",
+      "w": 112,
+      "h": 132,
+      "anchorX": 62.52,
+      "anchorY": 131.6,
+      "anchorYBand": 131.6,
+      "srcBbox": [
+        739,
+        61,
+        978,
+        342
+      ],
+      "srcCx": 875.5
+    },
+    {
+      "index": 3,
+      "band": 0,
+      "file": "run_03.png",
+      "w": 116,
+      "h": 132,
+      "anchorX": 66.27,
+      "anchorY": 131.6,
+      "anchorYBand": 131.6,
+      "srcBbox": [
+        1073,
+        61,
+        1319,
+        342
+      ],
+      "srcCx": 1214.5
+    },
+    {
+      "index": 4,
+      "band": 1,
+      "file": "run_04.png",
+      "w": 118,
+      "h": 132,
+      "anchorX": 68.14,
+      "anchorY": 131.13,
+      "anchorYBand": 131.6,
+      "srcBbox": [
+        45,
+        437,
+        295,
+        715
+      ],
+      "srcCx": 191.5
+    },
+    {
+      "index": 5,
+      "band": 1,
+      "file": "run_05.png",
+      "w": 118,
+      "h": 133,
+      "anchorX": 68.61,
+      "anchorY": 132.54,
+      "anchorYBand": 131.6,
+      "srcBbox": [
+        387,
+        437,
+        638,
+        718
+      ],
+      "srcCx": 533.5
+    },
+    {
+      "index": 6,
+      "band": 1,
+      "file": "run_06.png",
+      "w": 115,
+      "h": 134,
+      "anchorX": 65.8,
+      "anchorY": 133.47,
+      "anchorYBand": 133.0,
+      "srcBbox": [
+        734,
+        434,
+        979,
+        718
+      ],
+      "srcCx": 875.0
+    },
+    {
+      "index": 7,
+      "band": 1,
+      "file": "run_07.png",
+      "w": 117,
+      "h": 132,
+      "anchorX": 67.2,
+      "anchorY": 131.13,
+      "anchorYBand": 132.07,
+      "srcBbox": [
+        1070,
+        436,
+        1318,
+        715
+      ],
+      "srcCx": 1214.0
+    }
+  ]
+}
