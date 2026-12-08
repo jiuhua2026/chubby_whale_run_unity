@@ -7,7 +7,7 @@
   <br />
   <sub>困难模式实机：黑鲸娘红转黑锁血狂暴、三高度暗影弹幕与正面 Space 破弹反击</sub>
   <br />
-  <b><a href="https://jiuhua2026.github.io/chubby_whale_run_unity/">🌊 点击直接浏览器在线试玩（WebGL 16:9 版）</a></b> · <a href="https://github.com/jiuhua2026/chubby_whale_run_unity/releases">📦 下载 Windows 桌面版</a>
+  <b><a href="https://chubby-whale-run.pages.dev/">🌊 点击直接浏览器在线试玩（WebGL 16:9 版）</a></b> · <a href="https://jiuhua2026.github.io/chubby_whale_run_unity/">🔗 备用镜像（GitHub Pages）</a> · <a href="https://github.com/jiuhua2026/chubby_whale_run_unity/releases">📦 下载 Windows 桌面版</a>
 </p>
 
 | 主菜单 | 深海鲸堡小店 |
@@ -39,7 +39,9 @@
 ## 下载与游玩
 
 ### 在线试玩（WebGL 网页版）
-无需下载安装，电脑浏览器直接打开 👉 **https://jiuhua2026.github.io/chubby_whale_run_unity/**（支持 `16:9` 自适应视口、全屏切换、`IndexedDB` 本地自动存档及键盘防滚屏）。
+无需下载安装，电脑浏览器直接打开即可游玩（支持 `16:9` 自适应视口、全屏切换、`IndexedDB` 本地自动存档及键盘防滚屏）：
+- **主站（Cloudflare Pages CDN 推荐）**：👉 **https://chubby-whale-run.pages.dev/**
+- **备用镜像（GitHub Pages）**：https://jiuhua2026.github.io/chubby_whale_run_unity/
 
 ### 直接游玩（Windows 桌面版）
 前往本仓库的 [Releases 页面](https://github.com/jiuhua2026/chubby_whale_run_unity/releases) 下载最新发布压缩包，解压后双击 `大肥鱼快跑.exe` 即可游玩（默认 `1280 × 720` 可缩放窗口，支持全屏切换）。
