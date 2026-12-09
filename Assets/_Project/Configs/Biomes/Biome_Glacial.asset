@@ -59,3 +59,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 3173cacc095d2b143a359dce2c6945c5, type: 3}
   - {fileID: 21300000, guid: 13a8330ce5e69e84a812952d1dc57d82, type: 3}
   - {fileID: 21300000, guid: 5d40ad188640afa4b9df4187551112b1, type: 3}
+  overHazardExts:
+  - {fileID: 21300000, guid: 95d6be78c48b4cea8bce9fa1b802ff5d, type: 3}
+  - {fileID: 21300000, guid: bdfef6249a2344c895d8fe5ab3516187, type: 3}
+  - {fileID: 21300000, guid: e3a45a38cebe40d99e7edf4d82360fb0, type: 3}
+  - {fileID: 21300000, guid: 1404ba74700d46b2abbf766e2aec3e4a, type: 3}

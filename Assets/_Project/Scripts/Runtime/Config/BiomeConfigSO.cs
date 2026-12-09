@@ -61,9 +61,10 @@ namespace ChubbyWhale.Config
         public Sprite chasmLipR;
         public bool hasCustomTerrain = true;
 
-        [Header("Hazard Sprites (4 Low + 4 Overhead)")]
+        [Header("Hazard Sprites (4 Low + 4 Overhead + 4 Overhead Extensions)")]
         public Sprite[] lowHazards = new Sprite[4];
         public Sprite[] overHazards = new Sprite[4];
+        public Sprite[] overHazardExts = new Sprite[4];
 
         public Color EffectiveRockTint => hasCustomBackdrop ? rockTint : fallbackRockTint;
         public Color EffectiveSilTint => hasCustomBackdrop ? silTint : fallbackSilTint;

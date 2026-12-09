@@ -65,6 +65,14 @@ namespace ChubbyWhale.Editor
             $"{ArtRoot}/hazard/hazard_over_hoist.png"
         };
 
+        private static readonly string[] ClassicOverExtPaths =
+        {
+            $"{ArtRoot}/hazard/hazard_over_mast_ext.png",
+            $"{ArtRoot}/hazard/hazard_over_ribs_ext.png",
+            $"{ArtRoot}/hazard/hazard_over_chain_ext.png",
+            $"{ArtRoot}/hazard/hazard_over_hoist_ext.png"
+        };
+
         [MenuItem("ChubbyWhale/Setup/Create P1 Config Assets")]
         public static void CreateP1ConfigAssets()
         {
@@ -270,9 +278,11 @@ namespace ChubbyWhale.Editor
             }
 
             b.overHazards = new Sprite[4];
+            b.overHazardExts = new Sprite[4];
             for (int i = 0; i < 4; i++)
             {
                 b.overHazards[i] = LoadSprite(customDir != null ? $"{customDir}/hazard/over_0{i + 1}.png" : null, ClassicOverPaths[i], out _);
+                b.overHazardExts[i] = LoadSprite(customDir != null ? $"{customDir}/hazard/over_0{i + 1}_ext.png" : null, ClassicOverExtPaths[i], out _);
             }
         }
 

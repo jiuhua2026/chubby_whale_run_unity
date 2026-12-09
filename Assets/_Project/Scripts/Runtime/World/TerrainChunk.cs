@@ -32,6 +32,8 @@ namespace ChubbyWhale.World
         private const float LowHazardHeightUnits = 64f / GameConfigSO.PixelsPerUnit;
         private const float OverheadClearanceUnits = 66f / GameConfigSO.PixelsPerUnit;
         private const float OverheadThickUnits = 240f / GameConfigSO.PixelsPerUnit;
+        private const float OverheadMinTopWorldY = 20f;
+        private const float OverheadMinSpanUnits = 14f;
 
         private static readonly Dictionary<int, Material> SharedSpriteMats = new Dictionary<int, Material>();
         private static Material SharedVertexColorMat;
@@ -799,6 +801,7 @@ namespace ChubbyWhale.World
         {
             Sprite[] lows = biome.lowHazards;
             Sprite[] overs = biome.overHazards;
+            Sprite[] overExts = biome.overHazardExts;
 
             for (int c = 0; c < Heights.Length; c++)
             {
@@ -830,16 +833,50 @@ namespace ChubbyWhale.World
 
                 if (overs != null && overs.Length > 0)
                 {
-                    Sprite sp = overs[VariantOf(StartCol + c0, overs.Length)];
+                    int varIdx = VariantOf(StartCol + c0, overs.Length);
+                    Sprite sp = overs[varIdx];
                     if (sp != null)
                     {
+                        Sprite extSp = (overExts != null && varIdx < overExts.Length) ? overExts[varIdx] : null;
                         float xCenter = ((c0 + c1 + 1) * 0.5f) * tile;
                         float botY = SurfaceYOf(c0) + OverheadClearanceUnits;
-                        float yCenter = botY + sp.bounds.size.y * 0.5f;
-                        PlaceCenterSprite(sp, xCenter, yCenter, "Hazards", 2, Color.white);
+                        PlaceStackedOverheadSprite(sp, extSp, xCenter, botY, "Hazards", 2, Color.white);
                     }
                 }
             }
+        }
+
+        private void PlaceStackedOverheadSprite(Sprite sp, Sprite extSp, float cx, float botY, string sortingLayer, int sortingOrder, Color tint)
+        {
+            if (sp == null) return;
+
+            float yCenter = botY + sp.bounds.size.y * 0.5f;
+            PlaceCenterSprite(sp, cx, yCenter, sortingLayer, sortingOrder, tint);
+
+            if (extSp == null) return;
+
+            float curTopY = SpriteTopWorldY(sp, yCenter);
+            float targetTopY = Mathf.Max(OverheadMinTopWorldY, botY + OverheadMinSpanUnits);
+            float extPpu = extSp.pixelsPerUnit > 0f ? extSp.pixelsPerUnit : GameConfigSO.PixelsPerUnit;
+            float extH = extSp.rect.height / extPpu;
+            if (extH <= 0.05f) return;
+
+            float extPivotYUnits = extSp.pivot.y / extPpu;
+            int guard = 0;
+            while (curTopY < targetTopY && guard < 12)
+            {
+                float extCy = curTopY + extPivotYUnits;
+                PlaceCenterSprite(extSp, cx, extCy, sortingLayer, sortingOrder, tint);
+                curTopY += extH;
+                guard++;
+            }
+        }
+
+        private static float SpriteTopWorldY(Sprite sp, float yCenter)
+        {
+            if (sp == null) return yCenter;
+            float ppu = sp.pixelsPerUnit > 0f ? sp.pixelsPerUnit : GameConfigSO.PixelsPerUnit;
+            return yCenter + (sp.rect.height - sp.pivot.y) / ppu;
         }
 
         private SpriteRenderer PlaceTopLeftSprite(Sprite sp, float leftX, float topY, string sortingLayer, int sortingOrder, Color tint)
