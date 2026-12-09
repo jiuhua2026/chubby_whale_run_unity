@@ -18,6 +18,8 @@ namespace ChubbyWhale.World
         {
             public PixelFxPlayer fx;
             public string kind;
+            public string[] allowedBiomes;
+            public float spanUnits;
             public float parallax;
             public float baseU;
             public float baseY;
@@ -45,7 +47,7 @@ namespace ChubbyWhale.World
         [SerializeField] private BiomeCatalogSO biomeCatalog;
         [SerializeField] private FxCatalogSO fxCatalog;
 
-        private readonly List<Slot> _slots = new List<Slot>(8);
+        private readonly List<Slot> _slots = new List<Slot>(18);
         private readonly List<Mote> _motes = new List<Mote>(MoteCount);
 
         private Sprite _pixelSprite;
@@ -146,18 +148,38 @@ namespace ChubbyWhale.World
         {
             if (fxCatalog == null) return;
 
-            // Fish schools
-            AddSlot("ambient/fish_school", "fish", 0.35f, -720f, 255f, 1.5f, 0.44f, 16f, 4f, 0.7f, 0.10f, false);
-            AddSlot("ambient/fish_school", "fish", 0.42f, 420f, 185f, 1.5f, 0.48f, -14f, 5f, 0.6f, 0.58f, true);
+            string[] classicOnly = { BiomeIds.Classic };
+            string[] classicAndGlacial = { BiomeIds.Classic, BiomeIds.Glacial };
+            string[] jellyPrimary = { BiomeIds.Classic, BiomeIds.Bioluminescent, BiomeIds.Thermal };
+            string[] bioAndThermal = { BiomeIds.Bioluminescent, BiomeIds.Thermal };
+            string[] bioAndGlacial = { BiomeIds.Bioluminescent, BiomeIds.Glacial };
+            string[] glacialOnly = { BiomeIds.Glacial };
+            string[] thermalOnly = { BiomeIds.Thermal };
 
-            // Jellyfish
-            AddSlot("ambient/jellyfish", "jelly", 0.38f, -260f, 230f, 1.5f, 0.46f, 3f, 9f, 0.9f, 0.25f, false);
-            AddSlot("ambient/jellyfish", "jelly", 0.48f, 860f, 175f, 1.75f, 0.50f, -4f, 10f, 0.75f, 0.72f, true);
+            // Far-distance giant whale (Classic only, 3.4x scale, wide 5200px cycle so it glides by occasionally)
+            AddSlot("ambient/distant_whale", "whale", 0.16f, -600f, 295f, 3.40f, 0.27f, 8f, 5f, 0.32f, 0.12f, false, -2, classicOnly, 5200f);
 
-            // Rising bubbles near rocks
-            AddSlot("ambient/bubbles", "bubble", 0.46f, -540f, -46f, 1.5f, 0.42f, 0f, 0f, 0f, 0.15f, false);
-            AddSlot("ambient/bubbles", "bubble", 0.52f, 180f, -58f, 1.75f, 0.46f, 0f, 0f, 0f, 0.48f, true);
-            AddSlot("ambient/bubbles", "bubble", 0.44f, 960f, -40f, 1.5f, 0.40f, 0f, 0f, 0f, 0.82f, false);
+            // Mid-far gliding manta ray (Bioluminescent & Thermal, wide 4000px cycle)
+            AddSlot("ambient/manta_ray", "manta", 0.28f, -900f, 285f, 1.60f, 0.38f, 13f, 6f, 0.52f, 0.20f, false, -1, bioAndThermal, 4000f);
+
+            // Mid-ground creatures (3600px cycle, spaced ~900-1800px apart per biome so only 1-2 appear per screen)
+            // Classic: whale + jellyfish + sea_turtle + fish_school (4 species)
+            // Bioluminescent: manta_ray + jellyfish + glow_squid (3 species)
+            // Glacial: fish_school + sea_angel (x2) + glow_squid (3 species)
+            // Thermal: jellyfish (x2) + manta_ray + anglerfish (3 species)
+            AddSlot("ambient/sea_turtle", "turtle", 0.38f, -1250f, 250f, 1.45f, 0.46f, 11f, 5f, 0.65f, 0.33f, false, 0, classicOnly, 3600f);
+            AddSlot("ambient/jellyfish", "jelly", 0.42f, 550f, 225f, 1.60f, 0.46f, -3f, 9f, 0.85f, 0.25f, false, 0, jellyPrimary, 3600f);
+            AddSlot("ambient/jellyfish", "jelly", 0.47f, -1250f, 185f, 1.75f, 0.50f, 3f, 10f, 0.75f, 0.72f, true, 0, thermalOnly, 3600f);
+            AddSlot("ambient/fish_school", "fish", 0.35f, 1450f, 190f, 1.50f, 0.44f, 14f, 4f, 0.70f, 0.10f, false, 0, classicAndGlacial, 3600f);
+            AddSlot("ambient/glow_squid", "squid", 0.40f, 1650f, 240f, 1.45f, 0.48f, -13f, 6f, 0.72f, 0.45f, true, 0, bioAndGlacial, 3600f);
+            AddSlot("ambient/sea_angel", "angel", 0.41f, -1100f, 265f, 1.35f, 0.50f, 5f, 11f, 0.85f, 0.18f, false, 0, glacialOnly, 3600f);
+            AddSlot("ambient/sea_angel", "angel", 0.46f, 700f, 200f, 1.25f, 0.46f, -5f, 10f, 0.80f, 0.67f, true, 0, glacialOnly, 3600f);
+            AddSlot("ambient/anglerfish", "angler", 0.39f, 1450f, 245f, 1.45f, 0.52f, 10f, 5f, 0.62f, 0.30f, false, 0, thermalOnly, 3600f);
+
+            // Rising bubbles near rocks (all biomes, original 2400px cycle)
+            AddSlot("ambient/bubbles", "bubble", 0.46f, -540f, -46f, 1.5f, 0.42f, 0f, 0f, 0f, 0.15f, false, 0, null, 2400f);
+            AddSlot("ambient/bubbles", "bubble", 0.52f, 180f, -58f, 1.75f, 0.46f, 0f, 0f, 0f, 0.48f, true, 0, null, 2400f);
+            AddSlot("ambient/bubbles", "bubble", 0.44f, 960f, -40f, 1.5f, 0.40f, 0f, 0f, 0f, 0.82f, false, 0, null, 2400f);
         }
 
         private void AddSlot(
@@ -172,12 +194,15 @@ namespace ChubbyWhale.World
             float bobAmpPx,
             float bobFreq,
             float phase,
-            bool flipped)
+            bool flipped,
+            int sortingOrder = 0,
+            string[] allowedBiomes = null,
+            float spanPx = 2400f)
         {
             var go = new GameObject($"Ambient_{kind}_{_slots.Count}");
             go.transform.SetParent(transform, false);
             var player = go.AddComponent<PixelFxPlayer>();
-            if (!player.Play(fxCatalog, fxKey, oneShot: false, speedScale: 1f, normalizedPhase: phase, autoDestroy: false, sortingLayer: "AmbientBg", sortingOrder: 0))
+            if (!player.Play(fxCatalog, fxKey, oneShot: false, speedScale: 1f, normalizedPhase: phase, autoDestroy: false, sortingLayer: "AmbientBg", sortingOrder: sortingOrder))
             {
                 Destroy(go);
                 return;
@@ -190,6 +215,8 @@ namespace ChubbyWhale.World
             {
                 fx = player,
                 kind = kind,
+                allowedBiomes = allowedBiomes,
+                spanUnits = Mathf.Max(spanPx, 640f) / GameConfigSO.PixelsPerUnit,
                 parallax = parallax,
                 baseU = baseUPx / GameConfigSO.PixelsPerUnit,
                 baseY = baseYPx / GameConfigSO.PixelsPerUnit,
@@ -248,21 +275,33 @@ namespace ChubbyWhale.World
             {
                 Slot s = _slots[i];
                 if (s.fx == null) continue;
+                float vis0 = IsAllowedInBiome(s, _fromId) ? 1f : 0f;
+                float vis1 = IsAllowedInBiome(s, _currId) ? 1f : 0f;
+                float vis = Mathf.Lerp(vis0, vis1, t);
+                float alpha = s.baseAlpha * vis;
+
+                bool active = alpha > 0.005f;
+                if (s.fx.gameObject.activeSelf != active)
+                {
+                    s.fx.gameObject.SetActive(active);
+                }
+                if (!active) continue;
+
                 Color c0 = TintFor(b0, s.kind);
                 Color c1 = TintFor(b1, s.kind);
                 Color c = Color.Lerp(c0, c1, t);
-                c.a = s.baseAlpha;
+                c.a = alpha;
                 s.fx.Renderer.color = c;
             }
         }
 
         private void LayoutSlots()
         {
-            float half = SpanUnits * 0.5f;
             for (int i = 0; i < _slots.Count; i++)
             {
                 Slot s = _slots[i];
                 if (s.fx == null) continue;
+                float half = s.spanUnits * 0.5f;
                 float relX = Wrap(s.baseU + s.driftVx * _time - _camX * s.parallax, -half, half);
                 float bob = s.bobAmp > 0f ? Mathf.Sin(_time * s.bobFreq + s.bobPhase) * s.bobAmp : 0f;
                 s.fx.transform.position = new Vector3(_camX + relX, s.baseY + bob, 0f);
@@ -337,12 +376,26 @@ namespace ChubbyWhale.World
             }
         }
 
+        private static bool IsAllowedInBiome(Slot slot, string biomeId)
+        {
+            if (slot.allowedBiomes == null || slot.allowedBiomes.Length == 0) return true;
+            for (int i = 0; i < slot.allowedBiomes.Length; i++)
+            {
+                if (string.Equals(slot.allowedBiomes[i], biomeId, System.StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private static Color TintFor(BiomeConfigSO biome, string kind)
         {
             return kind switch
             {
-                "fish" => biome.ambientFishTint,
-                "jelly" => biome.ambientJellyTint,
+                "fish" or "whale" or "manta" or "turtle" => biome.ambientFishTint,
+                "jelly" or "squid" or "angler" => biome.ambientJellyTint,
+                "angel" => Color.Lerp(Color.white, biome.ambientJellyTint, 0.45f),
                 _ => biome.ambientBubbleTint
             };
         }

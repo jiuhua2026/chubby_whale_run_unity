@@ -40,6 +40,60 @@ MonoBehaviour:
     fps: 15
     loop: 1
     originPx: {x: 52, y: 104}
+  - key: ambient/manta_ray
+    texture: {fileID: 2800000, guid: dffcf0c296354fdf9e9384f7bfe378ee, type: 3}
+    frameWidth: 140
+    frameHeight: 84
+    frameCount: 48
+    columns: 6
+    fps: 15
+    loop: 1
+    originPx: {x: 70, y: 42}
+  - key: ambient/distant_whale
+    texture: {fileID: 2800000, guid: bfb7e16542bb4a8791e798cfa9d26a42, type: 3}
+    frameWidth: 164
+    frameHeight: 72
+    frameCount: 72
+    columns: 6
+    fps: 15
+    loop: 1
+    originPx: {x: 82, y: 36}
+  - key: ambient/sea_turtle
+    texture: {fileID: 2800000, guid: 02fae8d6188c4a32ae91054418ff3fbb, type: 3}
+    frameWidth: 96
+    frameHeight: 64
+    frameCount: 42
+    columns: 6
+    fps: 15
+    loop: 1
+    originPx: {x: 48, y: 32}
+  - key: ambient/sea_angel
+    texture: {fileID: 2800000, guid: ca6e52ee23d041f78bd8440d55dd6798, type: 3}
+    frameWidth: 80
+    frameHeight: 96
+    frameCount: 36
+    columns: 7
+    fps: 15
+    loop: 1
+    originPx: {x: 40, y: 46}
+  - key: ambient/glow_squid
+    texture: {fileID: 2800000, guid: e0a9704bf9024a3081d5a6a6182c3967, type: 3}
+    frameWidth: 116
+    frameHeight: 72
+    frameCount: 36
+    columns: 5
+    fps: 15
+    loop: 1
+    originPx: {x: 58, y: 36}
+  - key: ambient/anglerfish
+    texture: {fileID: 2800000, guid: 01f8646617f74a6babb765dc6f745e2b, type: 3}
+    frameWidth: 104
+    frameHeight: 76
+    frameCount: 42
+    columns: 6
+    fps: 15
+    loop: 1
+    originPx: {x: 52, y: 40}
   - key: action/dash_poof
     texture: {fileID: 2800000, guid: d39399f1bee2a35488806689a22604c3, type: 3}
     frameWidth: 112
