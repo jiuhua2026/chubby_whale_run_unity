@@ -54,27 +54,37 @@ SpriteAtlas:
     - f8f1cc204531666439e2fcbf6f6a9725: 21300000
     - ef463640ccf84f143b9541656da35d2d: 21300000
     - b55037c0d5f82ab47a97defad984a31c: 21300000
+    - 1411e1f012be0557e0a7c975a0536430: 21300000
     - c38e772156c05fb468ecaa06a537cce8: 21300000
     - 20e67f814106efa449ca372c1dec68c3: 21300000
+    - b58f7ce1be7059e6386e83d6a344ee5d: 21300000
+    - a87180f1d673bb648b77c5ded5891033: 21300000
     - a641f0f1748698746a9a5150876a5482: 21300000
+    - e7c4b912a83d4f569b1c20e8a47f3d52: 21300000
     - 8ed55622b8b82bd43a4018811ee890a1: 21300000
     - 18d186625c95b0f49ac16475cc4a99fb: 21300000
     - 1a40c692a6b6ebc469095c6f7e507792: 21300000
+    - 01e88792059087024f8b212457658205: 21300000
     - 61679ef2df37f914294e3b7f90aa546e: 21300000
+    - 834cf543593e6a1a1367059950fc1d9f: 21300000
     - 0a9bdcb32f6385f4291bfe89637b6215: 21300000
     - 5c357cf33e6e47646a6fefdd71cada4d: 21300000
     - e786ba5499646e54ea8e35e87d448201: 21300000
+    - caede774bbf820bab0611ab07869a281: 21300000
     - 5c85a6948ff05f14eb7a154169106d66: 21300000
     - 5a52d7258d577434d98483e78ee312e9: 21300000
     - 80e36b35e845d4f439dff4a6d53bdfae: 21300000
+    - 91c2c075337d526f754e2167ae437769: 21300000
     - d2effb7519c60a546b1bafa93a3a6b8e: 21300000
     - 09ea3dc5feb0521439e6368f4fe01d0c: 21300000
     - 9f3763d5a7cd0224ca7e8c3ae3887808: 21300000
+    - 30dc32f57af775a29acc560781ebd3f9: 21300000
     - 54e009f5c40bc0f4e943fb26cb543525: 21300000
     - 417c4c06f1b13e4488c6f2d930e44c8d: 21300000
     - 37102f06a003fa648902c5d9a6765f24: 21300000
     - ea45bd1619392d445b176841acc869f6: 21300000
     - e2e25c36344c343438f8cadbfb62bab7: 21300000
+    - 5f8f41a66f325232ebf01b6c79a9e11c: 21300000
     - 6f1572a6f2dee624cb8cb230cfb718a0: 21300000
     - 7e134de63a797bc43a9d6187773da7a2: 21300000
     - 9c8916f6b01bbeb49b3a00691520e246: 21300000
@@ -94,17 +104,24 @@ SpriteAtlas:
     - 78ea65690173dcb4c95b0b5f84ad8245: 21300000
     - 44b2107909fa010429cadcb83a9ec3b6: 21300000
     - a18274893a0ed894a8d16de9918390df: 21300000
+    - 200edaa929a71136db1edc3e8f45710e: 21300000
     - 6b8f97c97317005408856bb154f7127a: 21300000
     - a385a0e9c59b77542a98eb4b79363bbd: 21300000
+    - dd0d26e9850f253cbbc90a87dd3636af: 21300000
     - 6579676a1602d854ea35427aa749527f: 21300000
     - 4d0bbe7a6aa531e4c9bc86742ced844b: 21300000
     - a401e79ac5afeb343b5a4d6df7ebf90b: 21300000
+    - a6dc699aee6575b012058064e13c57be: 21300000
     - da461bba568f7ae46973a0a660c26782: 21300000
+    - 5edfb5cafe5dc738677825145da8a3ef: 21300000
+    - 258db2fa39c140366852c909d85a5ade: 21300000
     - b046f05b534f3cb4c8c6905f148fe49c: 21300000
     - 47ef958b168902947a90cb85242aa39a: 21300000
     - 4692ee9b9624f7e44807e080cf34f016: 21300000
     - 1db5d8ab7e7f76441b434ec575d2d941: 21300000
+    - 2007adbb9f8034f33e0e5614816c8f7e: 21300000
     - d417a60c217b6324db9683584a94b3f2: 21300000
+    - dbef3d1ced3f599ed577e87cbeb7b21a: 21300000
     - 88a5994c237aebe4791e75957d6ad468: 21300000
     - e9e41a4c75da03b4284a0f58ea0ff72d: 21300000
     - 351d469cf8fdfc44db7d9e9570987b6a: 21300000
@@ -114,13 +131,22 @@ SpriteAtlas:
     - eacb28bca73f75c4fb080e744a7f15e6: 21300000
     - 875688cc9b3361c409d49857f82f16df: 21300000
     - dd3d45ecd055186469c141518bf85262: 21300000
+    - af1b56fc8990abd537431fa1d65bf407: 21300000
     - ff0d1e4da68782443bd7ccdddb93a42e: 21300000
+    - 2d2b4b8d8d9bbc857e12eacd46d36c4b: 21300000
+    - 43b62d8d1fdc6cf63e1752ebc1e4f03a: 21300000
     - 40a565bd099616244b18b62388f8fcbe: 21300000
+    - 041b070e58c82b17f386a479e9a4543f: 21300000
     - de11372edc1f45249b7b8c3720a39824: 21300000
     - decf5d6e17132b643b8a7f9d64220e1e: 21300000
     - 4968e08eb8bb468488c169624173592f: 21300000
+    - 5459418e45b232329616c0fc01944965: 21300000
     - e1a6f8aedded26442b29ee09747bd9a8: 21300000
+    - 93f00ebeaeb886bad871402b2df94f35: 21300000
     - f041fafe8b5f87b458cac8ed75b2225b: 21300000
+    - c022050f54f25d1299246fe533be3d9c: 21300000
+    - 0dc3db0f02a3df2118b4dcfbf63774ff: 21300000
+    - 885b711ff9016a6fac2ca36d27c0ab4c: 21300000
     - af85f52fd24af0349a3710599fd75b8d: 21300000
     - 1750715f05fb98f4783dbc4e953f4d99: 21300000
     - 5f7cac5f3e362c24b9ebeccb203e5c44: 21300000
@@ -132,27 +158,37 @@ SpriteAtlas:
   - {fileID: 21300000, guid: f8f1cc204531666439e2fcbf6f6a9725, type: 3}
   - {fileID: 21300000, guid: ef463640ccf84f143b9541656da35d2d, type: 3}
   - {fileID: 21300000, guid: b55037c0d5f82ab47a97defad984a31c, type: 3}
+  - {fileID: 21300000, guid: 1411e1f012be0557e0a7c975a0536430, type: 3}
   - {fileID: 21300000, guid: c38e772156c05fb468ecaa06a537cce8, type: 3}
   - {fileID: 21300000, guid: 20e67f814106efa449ca372c1dec68c3, type: 3}
+  - {fileID: 21300000, guid: b58f7ce1be7059e6386e83d6a344ee5d, type: 3}
+  - {fileID: 21300000, guid: a87180f1d673bb648b77c5ded5891033, type: 3}
   - {fileID: 21300000, guid: a641f0f1748698746a9a5150876a5482, type: 3}
+  - {fileID: 21300000, guid: e7c4b912a83d4f569b1c20e8a47f3d52, type: 3}
   - {fileID: 21300000, guid: 8ed55622b8b82bd43a4018811ee890a1, type: 3}
   - {fileID: 21300000, guid: 18d186625c95b0f49ac16475cc4a99fb, type: 3}
   - {fileID: 21300000, guid: 1a40c692a6b6ebc469095c6f7e507792, type: 3}
+  - {fileID: 21300000, guid: 01e88792059087024f8b212457658205, type: 3}
   - {fileID: 21300000, guid: 61679ef2df37f914294e3b7f90aa546e, type: 3}
+  - {fileID: 21300000, guid: 834cf543593e6a1a1367059950fc1d9f, type: 3}
   - {fileID: 21300000, guid: 0a9bdcb32f6385f4291bfe89637b6215, type: 3}
   - {fileID: 21300000, guid: 5c357cf33e6e47646a6fefdd71cada4d, type: 3}
   - {fileID: 21300000, guid: e786ba5499646e54ea8e35e87d448201, type: 3}
+  - {fileID: 21300000, guid: caede774bbf820bab0611ab07869a281, type: 3}
   - {fileID: 21300000, guid: 5c85a6948ff05f14eb7a154169106d66, type: 3}
   - {fileID: 21300000, guid: 5a52d7258d577434d98483e78ee312e9, type: 3}
   - {fileID: 21300000, guid: 80e36b35e845d4f439dff4a6d53bdfae, type: 3}
+  - {fileID: 21300000, guid: 91c2c075337d526f754e2167ae437769, type: 3}
   - {fileID: 21300000, guid: d2effb7519c60a546b1bafa93a3a6b8e, type: 3}
   - {fileID: 21300000, guid: 09ea3dc5feb0521439e6368f4fe01d0c, type: 3}
   - {fileID: 21300000, guid: 9f3763d5a7cd0224ca7e8c3ae3887808, type: 3}
+  - {fileID: 21300000, guid: 30dc32f57af775a29acc560781ebd3f9, type: 3}
   - {fileID: 21300000, guid: 54e009f5c40bc0f4e943fb26cb543525, type: 3}
   - {fileID: 21300000, guid: 417c4c06f1b13e4488c6f2d930e44c8d, type: 3}
   - {fileID: 21300000, guid: 37102f06a003fa648902c5d9a6765f24, type: 3}
   - {fileID: 21300000, guid: ea45bd1619392d445b176841acc869f6, type: 3}
   - {fileID: 21300000, guid: e2e25c36344c343438f8cadbfb62bab7, type: 3}
+  - {fileID: 21300000, guid: 5f8f41a66f325232ebf01b6c79a9e11c, type: 3}
   - {fileID: 21300000, guid: 6f1572a6f2dee624cb8cb230cfb718a0, type: 3}
   - {fileID: 21300000, guid: 7e134de63a797bc43a9d6187773da7a2, type: 3}
   - {fileID: 21300000, guid: 9c8916f6b01bbeb49b3a00691520e246, type: 3}
@@ -172,17 +208,24 @@ SpriteAtlas:
   - {fileID: 21300000, guid: 78ea65690173dcb4c95b0b5f84ad8245, type: 3}
   - {fileID: 21300000, guid: 44b2107909fa010429cadcb83a9ec3b6, type: 3}
   - {fileID: 21300000, guid: a18274893a0ed894a8d16de9918390df, type: 3}
+  - {fileID: 21300000, guid: 200edaa929a71136db1edc3e8f45710e, type: 3}
   - {fileID: 21300000, guid: 6b8f97c97317005408856bb154f7127a, type: 3}
   - {fileID: 21300000, guid: a385a0e9c59b77542a98eb4b79363bbd, type: 3}
+  - {fileID: 21300000, guid: dd0d26e9850f253cbbc90a87dd3636af, type: 3}
   - {fileID: 21300000, guid: 6579676a1602d854ea35427aa749527f, type: 3}
   - {fileID: 21300000, guid: 4d0bbe7a6aa531e4c9bc86742ced844b, type: 3}
   - {fileID: 21300000, guid: a401e79ac5afeb343b5a4d6df7ebf90b, type: 3}
+  - {fileID: 21300000, guid: a6dc699aee6575b012058064e13c57be, type: 3}
   - {fileID: 21300000, guid: da461bba568f7ae46973a0a660c26782, type: 3}
+  - {fileID: 21300000, guid: 5edfb5cafe5dc738677825145da8a3ef, type: 3}
+  - {fileID: 21300000, guid: 258db2fa39c140366852c909d85a5ade, type: 3}
   - {fileID: 21300000, guid: b046f05b534f3cb4c8c6905f148fe49c, type: 3}
   - {fileID: 21300000, guid: 47ef958b168902947a90cb85242aa39a, type: 3}
   - {fileID: 21300000, guid: 4692ee9b9624f7e44807e080cf34f016, type: 3}
   - {fileID: 21300000, guid: 1db5d8ab7e7f76441b434ec575d2d941, type: 3}
+  - {fileID: 21300000, guid: 2007adbb9f8034f33e0e5614816c8f7e, type: 3}
   - {fileID: 21300000, guid: d417a60c217b6324db9683584a94b3f2, type: 3}
+  - {fileID: 21300000, guid: dbef3d1ced3f599ed577e87cbeb7b21a, type: 3}
   - {fileID: 21300000, guid: 88a5994c237aebe4791e75957d6ad468, type: 3}
   - {fileID: 21300000, guid: e9e41a4c75da03b4284a0f58ea0ff72d, type: 3}
   - {fileID: 21300000, guid: 351d469cf8fdfc44db7d9e9570987b6a, type: 3}
@@ -192,13 +235,22 @@ SpriteAtlas:
   - {fileID: 21300000, guid: eacb28bca73f75c4fb080e744a7f15e6, type: 3}
   - {fileID: 21300000, guid: 875688cc9b3361c409d49857f82f16df, type: 3}
   - {fileID: 21300000, guid: dd3d45ecd055186469c141518bf85262, type: 3}
+  - {fileID: 21300000, guid: af1b56fc8990abd537431fa1d65bf407, type: 3}
   - {fileID: 21300000, guid: ff0d1e4da68782443bd7ccdddb93a42e, type: 3}
+  - {fileID: 21300000, guid: 2d2b4b8d8d9bbc857e12eacd46d36c4b, type: 3}
+  - {fileID: 21300000, guid: 43b62d8d1fdc6cf63e1752ebc1e4f03a, type: 3}
   - {fileID: 21300000, guid: 40a565bd099616244b18b62388f8fcbe, type: 3}
+  - {fileID: 21300000, guid: 041b070e58c82b17f386a479e9a4543f, type: 3}
   - {fileID: 21300000, guid: de11372edc1f45249b7b8c3720a39824, type: 3}
   - {fileID: 21300000, guid: decf5d6e17132b643b8a7f9d64220e1e, type: 3}
   - {fileID: 21300000, guid: 4968e08eb8bb468488c169624173592f, type: 3}
+  - {fileID: 21300000, guid: 5459418e45b232329616c0fc01944965, type: 3}
   - {fileID: 21300000, guid: e1a6f8aedded26442b29ee09747bd9a8, type: 3}
+  - {fileID: 21300000, guid: 93f00ebeaeb886bad871402b2df94f35, type: 3}
   - {fileID: 21300000, guid: f041fafe8b5f87b458cac8ed75b2225b, type: 3}
+  - {fileID: 21300000, guid: c022050f54f25d1299246fe533be3d9c, type: 3}
+  - {fileID: 21300000, guid: 0dc3db0f02a3df2118b4dcfbf63774ff, type: 3}
+  - {fileID: 21300000, guid: 885b711ff9016a6fac2ca36d27c0ab4c, type: 3}
   - {fileID: 21300000, guid: af85f52fd24af0349a3710599fd75b8d, type: 3}
   - {fileID: 21300000, guid: 1750715f05fb98f4783dbc4e953f4d99, type: 3}
   - {fileID: 21300000, guid: 5f7cac5f3e362c24b9ebeccb203e5c44, type: 3}
@@ -209,27 +261,37 @@ SpriteAtlas:
   - cust_angler_eat
   - badge_wall
   - stage_frame
+  - layer_dip_cup
   - panel_frame
   - station_soda
+  - layer_patty_cooked
+  - shop_station_manager_fg
   - cust_shark_wait
+  - layer_serve_tray
   - btn_amber_pressed
   - shop_bg
   - dash_tube_base
+  - layer_bun_bottom
   - btn_slate_hover
+  - shop_station_order_fg
   - shop_tray_slot_crisp
   - shop_beam_wood
   - cust_octopus_wait
+  - shop_station_manager_bg
   - dish_wrap
   - badge_crisp
   - cust_blackwhale_eat
+  - shop_station_order
   - btn_aqua_normal
   - slot_slate_equipped
   - station_board
+  - layer_supreme_bun_top
   - warn_ribbon_amber
   - cust_crab_eat
   - crew_serve
   - cust_crab_wait
   - dish_soda
+  - layer_nori_sheet
   - btn_slate_normal
   - crew_cook
   - btn_jade_normal
@@ -249,17 +311,24 @@ SpriteAtlas:
   - btn_slate_pressed
   - badge_chasm
   - cust_turtle_eat
+  - layer_star_sauce
   - shop_fg_booth1
   - btn_jade_pressed
+  - layer_snack_box
   - dish_nuggets
   - cust_jelly_wait
   - cust_blackwhale_wait
+  - layer_cup_empty
   - shop_fg_counter
+  - layer_wrap_flat
+  - layer_bun_top
   - cust_jelly_eat
   - btn_aqua_pressed
   - tray_wood
   - btn_crimson_hover
+  - layer_snack_box_front
   - dish_supreme
+  - layer_shell_box
   - slot_slate
   - warn_ribbon_crimson
   - cust_octopus_eat
@@ -269,13 +338,22 @@ SpriteAtlas:
   - btn_crimson_normal
   - coin_shell
   - dish_fries
+  - layer_nuggets_pile
   - cust_angler_wait
+  - layer_fries_pile
+  - layer_kelp_leaf
   - stat_slot
+  - shop_station_fry
   - shop_fg_window
   - shop_tray_slot
   - btn_crimson_pressed
+  - layer_wrap_rolled
   - dash_tube_overlay
+  - layer_cup_ice_liquid
   - dish_burger
+  - shop_station_build
+  - layer_patty_raw
+  - layer_cup_topper
   - crew_welcome
   - cust_puffer_eat
   - crew_cheer

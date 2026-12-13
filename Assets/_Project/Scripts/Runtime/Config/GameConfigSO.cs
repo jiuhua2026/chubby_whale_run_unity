@@ -90,7 +90,7 @@ namespace ChubbyWhale.Config
         public float hitInvuln = 0.80f;
         [Tooltip("240 px/s^2 post-hit recovery acceleration")]
         public float accelRecover = 240f / PixelsPerUnit;
-        public float hitPlantDropChance = 0.30f;
+        public float hitPlantDropChance = 0.20f;
         [Tooltip("8 px camera shake on hazard hit")]
         public float hitShakeUnits = 8f / PixelsPerUnit;
 

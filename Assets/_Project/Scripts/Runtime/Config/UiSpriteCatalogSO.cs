@@ -114,6 +114,15 @@ namespace ChubbyWhale.Config
         public List<KeyedSpriteEntry> dishSprites = new List<KeyedSpriteEntry>();
         public List<CustomerSpritePair> customerSprites = new List<CustomerSpritePair>();
 
+        [Header("Papa Whale Shop Stations & Layers")]
+        public Sprite shopStationOrder;
+        public Sprite shopStationOrderFg;
+        public Sprite shopStationManagerBg;
+        public Sprite shopStationManagerFg;
+        public Sprite shopStationFry;
+        public Sprite shopStationBuild;
+        public List<KeyedSpriteEntry> papaLayerSprites = new List<KeyedSpriteEntry>();
+
         public bool TryGetButtonFamily(string family, out UiButtonFamilySprites result)
         {
             for (int i = 0; i < buttonFamilies.Count; i++)
@@ -173,6 +182,15 @@ namespace ChubbyWhale.Config
                 if (customerSprites[i].customerId == customerId) return customerSprites[i];
             }
             return customerSprites.Count > 0 ? customerSprites[0] : default;
+        }
+
+        public Sprite GetPapaLayerSprite(string layerKey)
+        {
+            for (int i = 0; i < papaLayerSprites.Count; i++)
+            {
+                if (papaLayerSprites[i].key == layerKey) return papaLayerSprites[i].sprite;
+            }
+            return null;
         }
     }
 }

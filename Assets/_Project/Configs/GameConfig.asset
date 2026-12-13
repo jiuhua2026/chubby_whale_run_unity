@@ -58,7 +58,7 @@ MonoBehaviour:
   hitStun: 0.22
   hitInvuln: 0.8
   accelRecover: 3.75
-  hitPlantDropChance: 0.3
+  hitPlantDropChance: 0.2
   hitShakeUnits: 0.125
   wallStartGap: 9.6875
   wallComfortGap: 8.75

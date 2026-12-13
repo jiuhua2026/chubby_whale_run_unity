@@ -85,7 +85,7 @@ namespace ChubbyWhale.World
         private int _tailGapDelta;
         private string _lastName = string.Empty;
 
-        private int _nextPlantCol = 400;
+        private int _nextPlantCol = 350;
         private int _lastPlantCol = -600;
         private string _lastPlantId = string.Empty;
         private string _pendingPlantId = string.Empty;
@@ -141,7 +141,7 @@ namespace ChubbyWhale.World
             BarrageSafeMode = false;
             FallbackFlatCount = 0;
 
-            _nextPlantCol = NextRange(350, 450);
+            _nextPlantCol = NextRange(300, 400);
             _lastPlantCol = -600;
             _lastPlantId = string.Empty;
             _pendingPlantId = string.Empty;
@@ -529,7 +529,7 @@ namespace ChubbyWhale.World
                 if (chosen < 0)
                 {
                     int gapSinceLast = (chunkStart + startLocal) - _lastPlantCol;
-                    if (gapSinceLast >= 500 || _lastPlantCol < 0)
+                    if (gapSinceLast >= 400 || _lastPlantCol < 0)
                     {
                         for (int c = startLocal; c < h.Length - 1; c++)
                         {
@@ -552,7 +552,7 @@ namespace ChubbyWhale.World
                 list.Add(new PlantSpawnPlan { col = chosen, plantId = pid });
                 _lastPlantCol = chunkStart + chosen;
                 _lastPlantId = pid;
-                _nextPlantCol = _lastPlantCol + NextRange(500, 600);
+                _nextPlantCol = _lastPlantCol + NextRange(360, 440);
             }
 
             return list;

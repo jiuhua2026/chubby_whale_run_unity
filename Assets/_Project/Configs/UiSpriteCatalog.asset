@@ -175,3 +175,50 @@ MonoBehaviour:
   - customerId: blackwhale
     waitSprite: {fileID: 21300000, guid: a401e79ac5afeb343b5a4d6df7ebf90b, type: 3}
     eatSprite: {fileID: 21300000, guid: 80e36b35e845d4f439dff4a6d53bdfae, type: 3}
+  shopStationOrder: {fileID: 21300000, guid: 91c2c075337d526f754e2167ae437769, type: 3}
+  shopStationOrderFg: {fileID: 21300000, guid: 834cf543593e6a1a1367059950fc1d9f, type: 3}
+  shopStationManagerBg: {fileID: 21300000, guid: caede774bbf820bab0611ab07869a281, type: 3}
+  shopStationManagerFg: {fileID: 21300000, guid: a87180f1d673bb648b77c5ded5891033, type: 3}
+  shopStationFry: {fileID: 21300000, guid: 041b070e58c82b17f386a479e9a4543f, type: 3}
+  shopStationBuild: {fileID: 21300000, guid: c022050f54f25d1299246fe533be3d9c, type: 3}
+  papaLayerSprites:
+  - key: bun_bottom
+    sprite: {fileID: 21300000, guid: 01e88792059087024f8b212457658205, type: 3}
+  - key: bun_top
+    sprite: {fileID: 21300000, guid: 258db2fa39c140366852c909d85a5ade, type: 3}
+  - key: supreme_bun_top
+    sprite: {fileID: 21300000, guid: 30dc32f57af775a29acc560781ebd3f9, type: 3}
+  - key: patty_raw
+    sprite: {fileID: 21300000, guid: 0dc3db0f02a3df2118b4dcfbf63774ff, type: 3}
+  - key: patty_cooked
+    sprite: {fileID: 21300000, guid: b58f7ce1be7059e6386e83d6a344ee5d, type: 3}
+  - key: kelp_leaf
+    sprite: {fileID: 21300000, guid: 43b62d8d1fdc6cf63e1752ebc1e4f03a, type: 3}
+  - key: nori_sheet
+    sprite: {fileID: 21300000, guid: 5f8f41a66f325232ebf01b6c79a9e11c, type: 3}
+  - key: star_sauce
+    sprite: {fileID: 21300000, guid: 200edaa929a71136db1edc3e8f45710e, type: 3}
+  - key: wrap_flat
+    sprite: {fileID: 21300000, guid: 5edfb5cafe5dc738677825145da8a3ef, type: 3}
+  - key: wrap_rolled
+    sprite: {fileID: 21300000, guid: 5459418e45b232329616c0fc01944965, type: 3}
+  - key: snack_box
+    sprite: {fileID: 21300000, guid: dd0d26e9850f253cbbc90a87dd3636af, type: 3}
+  - key: snack_box_front
+    sprite: {fileID: 21300000, guid: 2007adbb9f8034f33e0e5614816c8f7e, type: 3}
+  - key: fries_pile
+    sprite: {fileID: 21300000, guid: 2d2b4b8d8d9bbc857e12eacd46d36c4b, type: 3}
+  - key: shell_box
+    sprite: {fileID: 21300000, guid: dbef3d1ced3f599ed577e87cbeb7b21a, type: 3}
+  - key: nuggets_pile
+    sprite: {fileID: 21300000, guid: af1b56fc8990abd537431fa1d65bf407, type: 3}
+  - key: dip_cup
+    sprite: {fileID: 21300000, guid: 1411e1f012be0557e0a7c975a0536430, type: 3}
+  - key: cup_empty
+    sprite: {fileID: 21300000, guid: a6dc699aee6575b012058064e13c57be, type: 3}
+  - key: cup_ice_liquid
+    sprite: {fileID: 21300000, guid: 93f00ebeaeb886bad871402b2df94f35, type: 3}
+  - key: cup_topper
+    sprite: {fileID: 21300000, guid: 885b711ff9016a6fac2ca36d27c0ab4c, type: 3}
+  - key: serve_tray
+    sprite: {fileID: 21300000, guid: e7c4b912a83d4f569b1c20e8a47f3d52, type: 3}

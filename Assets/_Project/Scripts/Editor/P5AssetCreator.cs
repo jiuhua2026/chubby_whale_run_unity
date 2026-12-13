@@ -274,6 +274,33 @@ namespace ChubbyWhale.Editor
                 });
             }
 
+            cat.shopStationOrder = LoadSprite("Assets/_Project/Art/shop/papa/shop_station_order.png");
+            cat.shopStationOrderFg = LoadSprite("Assets/_Project/Art/shop/papa/shop_station_order_fg.png");
+            cat.shopStationManagerBg = LoadSprite("Assets/_Project/Art/shop/papa/shop_station_manager_bg.png");
+            cat.shopStationManagerFg = LoadSprite("Assets/_Project/Art/shop/papa/shop_station_manager_fg.png");
+            cat.shopStationFry = LoadSprite("Assets/_Project/Art/shop/papa/shop_station_fry.png");
+            cat.shopStationBuild = LoadSprite("Assets/_Project/Art/shop/papa/shop_station_build.png");
+            cat.papaLayerSprites.Clear();
+            string[] papaKeys =
+            {
+                "bun_bottom", "bun_top", "supreme_bun_top",
+                "patty_raw", "patty_cooked", "kelp_leaf",
+                "nori_sheet", "star_sauce", "wrap_flat", "wrap_rolled",
+                "snack_box", "snack_box_front", "fries_pile",
+                "shell_box", "nuggets_pile", "dip_cup",
+                "cup_empty", "cup_ice_liquid", "cup_topper",
+                "serve_tray"
+            };
+            for (int i = 0; i < papaKeys.Length; i++)
+            {
+                string key = papaKeys[i];
+                cat.papaLayerSprites.Add(new KeyedSpriteEntry
+                {
+                    key = key,
+                    sprite = LoadSprite($"Assets/_Project/Art/shop/papa/layer_{key}.png")
+                });
+            }
+
             EditorUtility.SetDirty(cat);
             return cat;
         }
