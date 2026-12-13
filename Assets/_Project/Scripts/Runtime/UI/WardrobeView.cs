@@ -810,7 +810,7 @@ namespace ChubbyWhale.UI
             {
                 if (_uiCatalog != null && _uiCatalog.slotSlate != null) _badgePanel.sprite = _uiCatalog.slotSlate;
                 _badgePanel.color = Color.white;
-                _badgeText.text = "❖ 造型预览";
+                _badgeText.text = "★ 造型预览";
                 _badgeText.color = DeepSeaThemeFactory.ColTextBone;
             }
             DeepSeaThemeFactory.FitPillToText(_badgePanel.rectTransform, _badgeText, 20f, 24f, 68f, 156f);
