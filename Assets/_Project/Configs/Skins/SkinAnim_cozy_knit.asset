@@ -17,6 +17,7 @@ MonoBehaviour:
     action: run
     uniformHeight: 1
     medianHeightPx: 131.5
+    scaleMultiplier: 1
     frames:
     - sprite: {fileID: 21300000, guid: 8ee483fc5daeb704d960bf6a0bd3545f, type: 3}
       widthPx: 114
@@ -62,6 +63,7 @@ MonoBehaviour:
     action: jump
     uniformHeight: 1
     medianHeightPx: 141
+    scaleMultiplier: 0.92
     frames:
     - sprite: {fileID: 21300000, guid: 774289249fdf72c4cb91695817386abf, type: 3}
       widthPx: 108
@@ -117,6 +119,7 @@ MonoBehaviour:
     action: slide
     uniformHeight: 1
     medianHeightPx: 117
+    scaleMultiplier: 1
     frames:
     - sprite: {fileID: 21300000, guid: fadb7c892f142fa4ba45ce235fe2993c, type: 3}
       widthPx: 114

@@ -48,6 +48,7 @@ namespace ChubbyWhale.Config
         public float overheadClearance = 66f / PixelsPerUnit;
         public float slideHeightRatio = 0.52f;
         public float slideMinTime = 0.32f;
+        public float slideMaxTime = 0.70f;
         public float slideSpeedMult = 1.06f;
         public bool airFastfallEnabled = true;
         [Tooltip("900 px/s fastfall boost")]
@@ -74,7 +75,7 @@ namespace ChubbyWhale.Config
         public float nearMissSlideLead = 150f / PixelsPerUnit;
         public int dashChargeMax = 3;
         public float dashSpeedMult = 1.35f;
-        public float dashTime = 1.0f;
+        public float dashTime = 1.5f;
         public bool dashIgnoresHazard = true;
         public bool dashChargeLoseOnHit = true;
 

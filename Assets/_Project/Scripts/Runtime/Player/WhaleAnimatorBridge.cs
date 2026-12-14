@@ -109,6 +109,14 @@ namespace ChubbyWhale.Player
             _renderer.sprite = fr.sprite;
 
             float scale = _baseScale;
+            if (clip.scaleMultiplier > 0.01f)
+            {
+                scale *= clip.scaleMultiplier;
+            }
+            if (fr.frameScale > 0.01f)
+            {
+                scale *= fr.frameScale;
+            }
             bool uniform = _config != null ? _config.animUniformHeight : true;
             if (uniform && _currentAction == "run" && clip.uniformHeight && clip.medianHeightPx > 0f && fr.heightPx > 0f)
             {

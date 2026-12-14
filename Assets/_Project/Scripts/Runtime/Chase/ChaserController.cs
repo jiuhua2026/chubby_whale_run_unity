@@ -123,6 +123,10 @@ namespace ChubbyWhale.Chase
         private float _heartbeatTime;
         private float _spawnAccum;
         private float _ghostAccum;
+        private float _enrageCinematicTime = -1f;
+        private const float EnrageCinematicDuration = 2.40f;
+        private const float EnrageGrowEndTime = 0.90f;
+        private const float EnrageShatterTime = 1.15f;
 
         private float _biteStartX;
         private float _biteTargetX;
@@ -143,6 +147,8 @@ namespace ChubbyWhale.Chase
         private Transform _visualRoot;
         private Transform _bodyPivot;
         private SpriteRenderer _bodyRenderer;
+        private SpriteRenderer _enrageGiantEchoRenderer;
+        private SpriteRenderer _enrageGiantRenderer;
         private SpriteRenderer _backFogRenderer;
         private readonly SpriteRenderer[] _mistRimRenderers = new SpriteRenderer[MistCount];
         private readonly SpriteRenderer[] _mistBodyRenderers = new SpriteRenderer[MistCount];
@@ -151,6 +157,7 @@ namespace ChubbyWhale.Chase
         private readonly LineRenderer[] _streakRenderers = new LineRenderer[3];
         private Material _spriteDefaultMat;
         private Material _outlineMatInstance;
+        private Material _enrageGiantMat;
         private Texture2D _glowTex;
         private Sprite _glowSprite;
 
@@ -383,8 +390,13 @@ namespace ChubbyWhale.Chase
 
         public void PlayEnrageBurst()
         {
-            SpawnDarkExplosion();
-            _hitFlashTime = 0.35f;
+            // v9 cinematic: swallowed inside abyssal wall -> solid deep-crimson giant expands to 1.49x ->
+            // shatters wall at 0.35s -> shrinks back to 1.0x as Black Whale materializes out!
+            _enrageCinematicTime = 0f;
+            _hitFlashTime = 0f;
+            _fade = 1f;
+            _fadeTarget = 1f;
+            SetVisualsVisible(true);
         }
 
         public void SnapHidden()
@@ -397,6 +409,7 @@ namespace ChubbyWhale.Chase
             _biteTime = -1f;
             _tauntTime = -1f;
             _castTime = -1f;
+            _enrageCinematicTime = -1f;
             _rushBoostTime = 0f;
             _poseStage = 0;
             _knockbackRem = 0f;
@@ -455,6 +468,15 @@ namespace ChubbyWhale.Chase
             if (_rushBoostTime > 0f)
             {
                 _rushBoostTime = Mathf.Max(0f, _rushBoostTime - dt);
+            }
+
+            if (_enrageCinematicTime >= 0f)
+            {
+                _enrageCinematicTime += dt;
+                if (_enrageCinematicTime >= EnrageCinematicDuration)
+                {
+                    _enrageCinematicTime = -1f;
+                }
             }
 
             if (_castTime > 0f)
@@ -578,6 +600,7 @@ namespace ChubbyWhale.Chase
             }
 
             SafeDestroy(_outlineMatInstance);
+            SafeDestroy(_enrageGiantMat);
             SafeDestroy(_spriteDefaultMat);
             SafeDestroy(_glowSprite);
             SafeDestroy(_glowTex);
@@ -1082,6 +1105,23 @@ namespace ChubbyWhale.Chase
             {
                 _bodyRenderer.sharedMaterial = _outlineMatInstance;
             }
+
+            // Solid deep-crimson giant afterimage layers (v9 enrage cinematic)
+            Shader giantShader = Resources.Load<Shader>("Shaders/SpriteDashGlow")
+                ?? Shader.Find("ChubbyWhale/SpriteDashGlow");
+            if (giantShader != null)
+            {
+                _enrageGiantMat = new Material(giantShader);
+                _enrageGiantMat.SetFloat("_Silhouette", 1f);
+            }
+
+            _enrageGiantEchoRenderer = CreateChildSpriteRenderer(_visualRoot, "EnrageGiantEcho", "ChaseBoss", 14);
+            _enrageGiantRenderer = CreateChildSpriteRenderer(_visualRoot, "EnrageGiantMain", "ChaseBoss", 15);
+            if (_enrageGiantMat != null)
+            {
+                _enrageGiantEchoRenderer.sharedMaterial = _enrageGiantMat;
+                _enrageGiantRenderer.sharedMaterial = _enrageGiantMat;
+            }
         }
 
         private SpriteRenderer CreateChildSpriteRenderer(Transform parent, string name, string sortingLayer, int order)
@@ -1153,15 +1193,55 @@ namespace ChubbyWhale.Chase
             float tiltRad = enrAnim ? (0.065f + 0.025f * Mathf.Sin(_animTime * 14f)) : 0f;
             _bodyPivot.localEulerAngles = new Vector3(0f, 0f, -tiltRad * Mathf.Rad2Deg);
 
+            // Compute v10 2.50s enrage cinematic body visibility & solid deep-crimson giant afterimage state
+            float bodyVis = 1f;
+            float giantScale = 0f;
+            float giantAlpha = 0f;
+            if (_enrageCinematicTime >= 0f && _biteTime < 0f)
+            {
+                float t = _enrageCinematicTime;
+                if (t < EnrageGrowEndTime)
+                {
+                    // Stage 1 (0..0.90s): swallowed by abyss wall -> real body vanishes, ONLY solid crimson giant grows 1.02x -> 1.48x
+                    bodyVis = Mathf.Clamp01(1f - t / 0.32f);
+                    float pu = Mathf.Clamp01((t - 0.12f) / (EnrageGrowEndTime - 0.12f));
+                    float easeGrow = 1f - Mathf.Pow(1f - pu, 1.9f);
+                    giantScale = 1.02f + 0.46f * easeGrow;
+                    giantAlpha = 0.22f + 0.74f * easeGrow;
+                }
+                else if (t < EnrageShatterTime)
+                {
+                    // Stage 2 (0.90..1.15s): 1.52x peak tremor hold right before shattering the wall
+                    bodyVis = 0f;
+                    float pk = (t - EnrageGrowEndTime) / (EnrageShatterTime - EnrageGrowEndTime);
+                    giantScale = 1.48f + 0.04f * Mathf.Sin(pk * Mathf.PI);
+                    giantAlpha = 0.98f;
+                }
+                else
+                {
+                    // Stage 3 (1.15..2.40s): crimson giant shrinks smoothly back to 1.0x while real body materializes out!
+                    float shT = Mathf.Clamp01((t - EnrageShatterTime) / 1.20f);
+                    float easeShrink = shT * shT * (3f - 2f * shT);
+                    giantScale = Mathf.Lerp(1.52f, 1.00f, easeShrink);
+                    giantAlpha = 0.98f * (1f - easeShrink);
+
+                    float matT = Mathf.Clamp01((t - 1.25f) / 1.00f);
+                    bodyVis = matT * matT * (3f - 2f * matT);
+                }
+            }
+
+            float effBodyAlpha = fadeK * bodyVis;
             Vector3 bottomAlignedLocal = ComputeBottomCenterLocalOffset(tex, scaleX, scaleY);
             _bodyRenderer.sprite = tex;
-            _bodyRenderer.enabled = fadeK > 0.002f;
+            _bodyRenderer.enabled = effBodyAlpha > 0.002f;
             _bodyRenderer.transform.localPosition = bottomAlignedLocal;
             _bodyRenderer.transform.localScale = new Vector3(scaleX, scaleY, 1f);
             Color bodyCol = _hitFlashTime > 0f
-                ? new Color(1.45f, 1.80f, 2.0f, fadeK)
-                : new Color(1f, 1f, 1f, fadeK);
+                ? new Color(1.45f, 1.80f, 2.0f, effBodyAlpha)
+                : new Color(1f, 1f, 1f, effBodyAlpha);
             _bodyRenderer.color = bodyCol;
+
+            RefreshEnrageGiantVisuals(tex, new Vector2(centerX, centerY), scaleX, scaleY, tiltRad, giantScale, giantAlpha * fadeK);
 
             // Single-pass outer rim (Option A): clean silhouette in P1, flash crimson on hit, sustained crimson in P2 enrage
             Color rimCol = new Color(0f, 0f, 0f, 0f);
@@ -1198,6 +1278,58 @@ namespace ChubbyWhale.Chase
 
             // Streaks
             RefreshStreakVisuals(rightX - tw, fadeK, enraged);
+        }
+
+        private void RefreshEnrageGiantVisuals(
+            Sprite sprite,
+            Vector2 center,
+            float baseScaleX,
+            float baseScaleY,
+            float tiltRad,
+            float giantScale,
+            float giantAlpha)
+        {
+            if (_enrageGiantRenderer == null || _enrageGiantEchoRenderer == null)
+            {
+                return;
+            }
+
+            if (sprite == null || giantAlpha <= 0.005f || giantScale <= 0.01f)
+            {
+                _enrageGiantRenderer.enabled = false;
+                _enrageGiantEchoRenderer.enabled = false;
+                return;
+            }
+
+            float rotZ = -tiltRad * Mathf.Rad2Deg;
+            float w = sprite.rect.width;
+            float h = sprite.rect.height;
+            // Offset from sprite visual center to its pivot so scaling expands cleanly around character center
+            Vector2 pivotOffsetFromCenter = new Vector2((sprite.pivot.x - 0.5f * w) / Ppu, (sprite.pivot.y - 0.5f * h) / Ppu);
+
+            float sxMain = baseScaleX * giantScale;
+            float syMain = baseScaleY * giantScale;
+            _enrageGiantRenderer.sprite = sprite;
+            _enrageGiantRenderer.enabled = true;
+            _enrageGiantRenderer.transform.position = new Vector3(
+                center.x + pivotOffsetFromCenter.x * sxMain,
+                center.y + pivotOffsetFromCenter.y * syMain,
+                0f);
+            _enrageGiantRenderer.transform.localScale = new Vector3(sxMain, syMain, 1f);
+            _enrageGiantRenderer.transform.localEulerAngles = new Vector3(0f, 0f, rotZ);
+            _enrageGiantRenderer.color = new Color(0.86f, 0.09f, 0.27f, 0.72f * giantAlpha);
+
+            float sxEcho = sxMain * 1.07f;
+            float syEcho = syMain * 1.07f;
+            _enrageGiantEchoRenderer.sprite = sprite;
+            _enrageGiantEchoRenderer.enabled = true;
+            _enrageGiantEchoRenderer.transform.position = new Vector3(
+                center.x + pivotOffsetFromCenter.x * sxEcho - 6f / Ppu,
+                center.y + pivotOffsetFromCenter.y * syEcho,
+                0f);
+            _enrageGiantEchoRenderer.transform.localScale = new Vector3(sxEcho, syEcho, 1f);
+            _enrageGiantEchoRenderer.transform.localEulerAngles = new Vector3(0f, 0f, rotZ);
+            _enrageGiantEchoRenderer.color = new Color(0.68f, 0.06f, 0.20f, 0.32f * giantAlpha);
         }
 
         private static Vector3 ComputeBottomCenterLocalOffset(Sprite sprite, float scaleX, float scaleY)

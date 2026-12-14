@@ -11,6 +11,7 @@ namespace ChubbyWhale.Player
         public float heightPx;
         public float anchorXPx;
         public float anchorYPx;
+        public float frameScale;
     }
 
     [Serializable]
@@ -19,6 +20,7 @@ namespace ChubbyWhale.Player
         public string action;
         public bool uniformHeight = true;
         public float medianHeightPx;
+        public float scaleMultiplier = 1f;
         public WhaleAnimFrame[] frames = Array.Empty<WhaleAnimFrame>();
     }
 

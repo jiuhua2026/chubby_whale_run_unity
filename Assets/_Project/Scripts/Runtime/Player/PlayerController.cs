@@ -86,6 +86,7 @@ namespace ChubbyWhale.Player
         private float _slideStartedX = -1e9f;
         private int _hitSerial;
         private float _dashTimer;
+        private float _dashTotalDuration = 1.5f;
         private float _shieldAnimTime;
 
         private PlayerInputFrame _queuedInput;
@@ -104,7 +105,9 @@ namespace ChubbyWhale.Player
         public int BubbleShield { get; private set; }
         public int HitSerial => _hitSerial;
         public float SlideStartedX => _slideStartedX;
-        public float DashRatio => gameConfig != null ? _dashTimer / Mathf.Max(gameConfig.dashTime, 0.001f) : 0f;
+        public float DashRatio => _dashTotalDuration > 0.001f
+            ? Mathf.Clamp01(_dashTimer / _dashTotalDuration)
+            : 0f;
         public float StrideDistanceUnits => _strideAccumUnits;
         public string CurrentAnimAction => _animator != null ? _animator.CurrentAction : string.Empty;
         public bool IsRecovering => _recovering;
@@ -426,9 +429,16 @@ namespace ChubbyWhale.Player
 
             bool wasDashing = _dashTimer > 0f;
             _dashTimer = Mathf.Max(0f, _dashTimer - dt);
-            if (dashFx != null && wasDashing && _dashTimer <= 0f)
+            if (dashFx != null)
             {
-                dashFx.StopDash();
+                if (_dashTimer > 0f)
+                {
+                    dashFx.SetDashRemaining(_dashTimer);
+                }
+                else if (wasDashing)
+                {
+                    dashFx.StopDash();
+                }
             }
 
             if (IsSliding)
@@ -445,7 +455,10 @@ namespace ChubbyWhale.Player
                 }
                 else if (_dashTimer > 0f)
                 {
-                    ApplySpriteModulate(new Vector4(1.25f, 1.45f, 1.65f, 1f));
+                    // Smoothly ease the blue-white HDR highlight back to neutral over the final 0.25s
+                    float fadeT = Mathf.Clamp01(_dashTimer / 0.25f);
+                    fadeT = fadeT * fadeT * (3f - 2f * fadeT);
+                    ApplySpriteModulate(Vector4.Lerp(Vector4.one, new Vector4(1.25f, 1.45f, 1.65f, 1f), fadeT));
                 }
                 else
                 {
@@ -501,7 +514,8 @@ namespace ChubbyWhale.Player
             }
 
             float slideMin = gameConfig != null ? gameConfig.slideMinTime : 0.32f;
-            if (IsSliding && !input.slideHeld && _slideElapsed >= slideMin)
+            float slideMax = gameConfig != null && gameConfig.slideMaxTime > slideMin ? gameConfig.slideMaxTime : 0.70f;
+            if (IsSliding && (_slideElapsed >= slideMax || (!input.slideHeld && _slideElapsed >= slideMin)))
             {
                 EndSlide();
             }
@@ -544,12 +558,14 @@ namespace ChubbyWhale.Player
         private void StartDash()
         {
             DashCharge = 0;
-            float baseDashTime = gameConfig != null ? gameConfig.dashTime : 1.0f;
+            float baseDashTime = gameConfig != null ? gameConfig.dashTime : 1.5f;
             bool supreme = _gameState != null && _gameState.ActiveRunBuff == "supreme_surge";
             _dashTimer = baseDashTime * (supreme ? 1.35f : 1.0f);
+            _dashTotalDuration = Mathf.Max(_dashTimer, 0.001f);
             DashCount++;
             _gameState?.NotifyDashStarted();
             dashFx?.StartDash();
+            dashFx?.SetDashRemaining(_dashTimer);
             _audio?.PlaySfx("dash", 2.0f);
         }
 
@@ -744,9 +760,40 @@ namespace ChubbyWhale.Player
             if (IsSliding && _animator.HasClip("slide"))
             {
                 int n = _animator.FrameCount("slide");
-                float slideAnimTime = gameConfig != null ? gameConfig.slideAnimTime : 0.70f;
-                float t = Mathf.Clamp01(_slideElapsed / Mathf.Max(slideAnimTime, 0.05f));
-                _animator.Play("slide", dt, 0f, Mathf.FloorToInt(t * (n - 1)));
+                int idx;
+                if (n >= 8)
+                {
+                    float slideMin = gameConfig != null ? gameConfig.slideMinTime : 0.32f;
+                    float slideMax = gameConfig != null && gameConfig.slideMaxTime > slideMin ? gameConfig.slideMaxTime : 0.70f;
+                    float riseStart = Mathf.Max(0.24f, slideMax - 0.16f);
+                    // 3-beat slide animation synced to [0 .. slideMax]:
+                    // 0.00..0.10s duck-in (0->1) -> 0.10..0.54s low crouch loop (2->3->4->3) -> 0.54..0.70s crisp stand-up (5->6->7)
+                    if (_slideElapsed < 0.05f)
+                    {
+                        idx = 0;
+                    }
+                    else if (_slideElapsed < 0.10f)
+                    {
+                        idx = 1;
+                    }
+                    else if (_slideElapsed < riseStart)
+                    {
+                        int step = Mathf.FloorToInt((_slideElapsed - 0.10f) * 10f) % 4;
+                        idx = step == 0 ? 2 : (step == 1 ? 3 : (step == 2 ? 4 : 3));
+                    }
+                    else
+                    {
+                        float riseU = Mathf.Clamp01((_slideElapsed - riseStart) / Mathf.Max(slideMax - riseStart, 0.05f));
+                        idx = 5 + Mathf.Clamp(Mathf.FloorToInt(riseU * 3f), 0, 2);
+                    }
+                }
+                else
+                {
+                    float slideAnimTime = gameConfig != null ? gameConfig.slideAnimTime : 0.70f;
+                    float t = Mathf.Clamp01(_slideElapsed / Mathf.Max(slideAnimTime, 0.05f));
+                    idx = Mathf.FloorToInt(t * (n - 1));
+                }
+                _animator.Play("slide", dt, 0f, Mathf.Clamp(idx, 0, n - 1));
                 return;
             }
 

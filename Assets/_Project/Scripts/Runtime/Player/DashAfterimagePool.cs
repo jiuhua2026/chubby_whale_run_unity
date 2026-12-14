@@ -12,33 +12,40 @@ namespace ChubbyWhale.Player
     /// </summary>
     public sealed class DashAfterimagePool : MonoBehaviour
     {
-        private const float GhostInterval = 0.055f;
-        private const float GhostLife = 0.20f;
-        private const float GhostDriftUnits = 22f / GameConfigSO.PixelsPerUnit;
-        private const float GhostShrink = 0.88f;
-        private const float GhostAlpha = 0.36f;
+        private const float GhostInterval = 0.076f;
+        private const float GhostLife = 0.27f;
+        private const float GhostDriftUnits = 24f / GameConfigSO.PixelsPerUnit;
+        private const float GhostAlpha = 0.48f;
+        private const float DashFadeLeadSec = 0.25f;
+        private const float CoastAfterglowSec = 0.35f;
+        private const float CoastBubbleRate = 18f;
         private static readonly Vector4 GhostHdrModulate = new Vector4(0.46f, 1.55f, 2.10f, 1f);
-        private static readonly Color GhostTintFallback = new Color(0.46f, 1.0f, 1.0f, GhostAlpha);
+        private static readonly Color GhostColorStart = new Color(0.76f, 0.99f, 1.00f, 1f);
+        private static readonly Color GhostColorMid = new Color(0.26f, 0.86f, 1.00f, 1f);
+        private static readonly Color GhostColorEnd = new Color(0.14f, 0.50f, 0.96f, 1f);
+        private static readonly Color GhostTintFallback = new Color(0.46f, 1.0f, 1.0f, 0.36f);
         private static readonly int ModulatePropId = Shader.PropertyToID("_Modulate");
+        private static readonly int SilhouettePropId = Shader.PropertyToID("_Silhouette");
 
-        private const float TrailRate = 120f;
-        private const float TrailLife = 0.46f;
-        private const float TrailVxMin = -145f / GameConfigSO.PixelsPerUnit;
-        private const float TrailVxMax = -55f / GameConfigSO.PixelsPerUnit;
-        private const float TrailVyRange = 32f / GameConfigSO.PixelsPerUnit;
+        private const float TrailRate = 32f;
+        private const float TrailLife = 0.30f;
+        private const float TrailVxMin = -165f / GameConfigSO.PixelsPerUnit;
+        private const float TrailVxMax = -70f / GameConfigSO.PixelsPerUnit;
+        private const float TrailVyRange = 22f / GameConfigSO.PixelsPerUnit;
 
-        private const int BurstCount = 16;
-        private const float BurstSpreadRad = 0.85f;
-        private const float BurstSpeedMin = 190f / GameConfigSO.PixelsPerUnit;
-        private const float BurstSpeedMax = 430f / GameConfigSO.PixelsPerUnit;
-        private const float BurstLife = 0.26f;
+        private const int BurstSplashCount = 10;
+        private const float BurstSpreadRad = 0.58f;
+        private const float BurstSpeedMin = 175f / GameConfigSO.PixelsPerUnit;
+        private const float BurstSpeedMax = 350f / GameConfigSO.PixelsPerUnit;
+        private const float BurstLife = 0.23f;
+        private const float CompactRingLife = 0.16f;
 
         private const float BubbleRiseAccel = 95f / GameConfigSO.PixelsPerUnit;
-        private const float DragPerSec = 3.4f;
+        private const float DragPerSec = 3.6f;
 
-        private static readonly Color ColTrail = new Color(0.68f, 0.94f, 1.00f, 1f);
-        private static readonly Color ColTrailHighlight = new Color(0.95f, 1.00f, 1.00f, 1f);
-        private static readonly Color ColBurst = new Color(0.85f, 0.98f, 1.00f, 1f);
+        private static readonly Color ColTrail = new Color(0.55f, 0.93f, 1.00f, 0.88f);
+        private static readonly Color ColTrailHighlight = new Color(0.92f, 1.00f, 1.00f, 0.92f);
+        private static readonly Color ColBurst = new Color(0.76f, 0.97f, 1.00f, 0.90f);
         private static readonly int[] TrailSizesPx = { 3, 3, 4, 4, 5 };
         private static readonly int[] BurstSizesPx = { 3, 3, 4, 5 };
 
@@ -47,6 +54,7 @@ namespace ChubbyWhale.Player
             public SpriteRenderer renderer;
             public Vector3 startPos;
             public Vector3 startScale;
+            public float initialAlpha;
             public float age;
         }
 
@@ -63,6 +71,7 @@ namespace ChubbyWhale.Player
             public bool rotateToVel;
             public Vector2 baseScale = Vector2.one;
             public float shrinkEndFactor;
+            public float alphaPower = 2.0f;
         }
 
         private sealed class ActiveShieldRing
@@ -73,6 +82,14 @@ namespace ChubbyWhale.Player
             public Vector2 center;
             public float baseRadius;
             public float scaleX;
+            public float age;
+        }
+
+        private sealed class ActiveCompactRing
+        {
+            public GameObject go;
+            public LineRenderer ring;
+            public Vector2 center;
             public float age;
         }
 
@@ -92,19 +109,31 @@ namespace ChubbyWhale.Player
         private readonly List<GameObject> _activeFxObjects = new List<GameObject>(16);
         private readonly List<ActivePlantDrop> _activePlantDrops = new List<ActivePlantDrop>(8);
         private readonly List<ActiveShieldRing> _activeShieldRings = new List<ActiveShieldRing>(4);
+        private readonly List<ActiveCompactRing> _activeCompactRings = new List<ActiveCompactRing>(4);
+        private TrailRenderer _tailRibbon;
+        private float _ribbonTime;
 
         private ObjectPool<SpriteRenderer> _ghostPool;
         private ObjectPool<SpriteRenderer> _particlePool;
         private Material _ghostHdrMat;
+        private Material _ghostGlowMat;
+        private Material _additiveMat;
         private Material _ringMat;
         private Sprite _pixelSquareSprite;
         private Texture2D _pixelTex;
         private Sprite _glossyBubbleSprite;
         private Texture2D _glossyBubbleTex;
+        private Sprite _waterBladeSprite;
+        private Texture2D _waterBladeTex;
+        private Sprite _starSparkleSprite;
+        private Texture2D _starSparkleTex;
 
         private Transform _playerTransform;
         private SpriteRenderer _playerSprite;
         private bool _dashing;
+        private float _dashIntensity = 1f;
+        private float _coastTimer;
+        private float _coastEmitAcc;
         private float _ghostTimer;
         private float _emitAcc;
 
@@ -128,31 +157,62 @@ namespace ChubbyWhale.Player
         {
             EnsurePools();
             _dashing = true;
+            _dashIntensity = 1f;
+            _coastTimer = 0f;
+            _coastEmitAcc = 0f;
             _ghostTimer = 0f;
             _emitAcc = 0f;
+            _ribbonTime = 0f;
             SpawnBurst();
             if (_playerTransform != null)
             {
-                SpawnOneShotFx(
-                    "action/dash_poof",
-                    (Vector2)_playerTransform.position + new Vector2(-10f / GameConfigSO.PixelsPerUnit, 34f / GameConfigSO.PixelsPerUnit),
-                    scale: 1.6f,
-                    speedScale: 2.2f,
-                    tint: new Color(0.90f, 0.98f, 1.0f, 0.88f),
-                    sortingOrder: 0);
+                Vector2 ringCenter = (Vector2)_playerTransform.position + new Vector2(
+                    -10f / GameConfigSO.PixelsPerUnit,
+                    56f / GameConfigSO.PixelsPerUnit);
+                SpawnCompactWaterRing(ringCenter);
+                ActivateTailRibbon();
+            }
+        }
+
+        public void SetDashRemaining(float remainingSec)
+        {
+            float u = Mathf.Clamp01(remainingSec / DashFadeLeadSec);
+            _dashIntensity = u * u * (3f - 2f * u);
+            if (_tailRibbon != null && _dashing)
+            {
+                _tailRibbon.widthMultiplier = Mathf.Lerp(0.28f, 1f, _dashIntensity);
             }
         }
 
         public void StopDash()
         {
+            bool wasDashing = _dashing;
             _dashing = false;
+            _dashIntensity = 0f;
+            if (_tailRibbon != null) _tailRibbon.emitting = false;
+            if (wasDashing && _playerTransform != null)
+            {
+                _coastTimer = CoastAfterglowSec;
+                _coastEmitAcc = 0f;
+                SpawnStopBubbles();
+            }
         }
 
         public void ClearAll()
         {
             _dashing = false;
+            _dashIntensity = 1f;
+            _coastTimer = 0f;
+            _coastEmitAcc = 0f;
             _ghostTimer = 0f;
             _emitAcc = 0f;
+            _ribbonTime = 0f;
+
+            if (_tailRibbon != null)
+            {
+                _tailRibbon.emitting = false;
+                _tailRibbon.Clear();
+            }
 
             for (int i = _activeGhosts.Count - 1; i >= 0; i--)
             {
@@ -183,6 +243,12 @@ namespace ChubbyWhale.Player
                 if (_activeShieldRings[i].go != null) Destroy(_activeShieldRings[i].go);
             }
             _activeShieldRings.Clear();
+
+            for (int i = _activeCompactRings.Count - 1; i >= 0; i--)
+            {
+                if (_activeCompactRings[i].go != null) Destroy(_activeCompactRings[i].go);
+            }
+            _activeCompactRings.Clear();
         }
 
         public void SpawnHitBurst(Vector2 worldPos)
@@ -355,16 +421,27 @@ namespace ChubbyWhale.Player
             _ghostPool?.Dispose();
             _particlePool?.Dispose();
             if (_ghostHdrMat != null) Destroy(_ghostHdrMat);
+            if (_ghostGlowMat != null) Destroy(_ghostGlowMat);
+            if (_additiveMat != null) Destroy(_additiveMat);
             if (_ringMat != null) Destroy(_ringMat);
             if (_pixelSquareSprite != null) Destroy(_pixelSquareSprite);
             if (_pixelTex != null) Destroy(_pixelTex);
             if (_glossyBubbleSprite != null) Destroy(_glossyBubbleSprite);
             if (_glossyBubbleTex != null) Destroy(_glossyBubbleTex);
+            if (_waterBladeSprite != null) Destroy(_waterBladeSprite);
+            if (_waterBladeTex != null) Destroy(_waterBladeTex);
+            if (_starSparkleSprite != null) Destroy(_starSparkleSprite);
+            if (_starSparkleTex != null) Destroy(_starSparkleTex);
             for (int i = _activeShieldRings.Count - 1; i >= 0; i--)
             {
                 if (_activeShieldRings[i].go != null) Destroy(_activeShieldRings[i].go);
             }
             _activeShieldRings.Clear();
+            for (int i = _activeCompactRings.Count - 1; i >= 0; i--)
+            {
+                if (_activeCompactRings[i].go != null) Destroy(_activeCompactRings[i].go);
+            }
+            _activeCompactRings.Clear();
         }
 
         private void Update()
@@ -374,18 +451,34 @@ namespace ChubbyWhale.Player
 
             if (_dashing && _playerTransform != null)
             {
+                _ribbonTime += dt;
+                UpdateTailRibbonAnchor();
+
+                float ghostStep = GhostInterval * Mathf.Lerp(1.45f, 1f, _dashIntensity);
                 _ghostTimer -= dt;
                 if (_ghostTimer <= 0f)
                 {
-                    _ghostTimer += GhostInterval;
+                    _ghostTimer += ghostStep;
                     SpawnGhost();
                 }
 
-                _emitAcc += TrailRate * dt;
+                float activeTrailRate = TrailRate * Mathf.Lerp(0.45f, 1f, _dashIntensity);
+                _emitAcc += activeTrailRate * dt;
                 while (_emitAcc >= 1f)
                 {
                     _emitAcc -= 1f;
                     EmitTrailParticle();
+                }
+            }
+            else if (_coastTimer > 0f && _playerTransform != null)
+            {
+                _coastTimer = Mathf.Max(0f, _coastTimer - dt);
+                float coastFrac = _coastTimer / CoastAfterglowSec;
+                _coastEmitAcc += CoastBubbleRate * coastFrac * dt;
+                while (_coastEmitAcc >= 1f)
+                {
+                    _coastEmitAcc -= 1f;
+                    EmitCoastBubble(coastFrac);
                 }
             }
 
@@ -393,6 +486,7 @@ namespace ChubbyWhale.Player
             UpdateParticles(dt);
             UpdatePlantDrops(dt);
             UpdateShieldRings(dt);
+            UpdateCompactRings(dt);
 
             for (int i = _activeFxObjects.Count - 1; i >= 0; i--)
             {
@@ -407,10 +501,18 @@ namespace ChubbyWhale.Player
             SpriteRenderer sr = _ghostPool.Get();
             sr.sprite = _playerSprite.sprite;
             sr.flipX = _playerSprite.flipX;
-            if (_ghostHdrMat != null)
+            float initAlpha = GhostAlpha * Mathf.Lerp(0.42f, 1f, _dashIntensity);
+            if (_ghostGlowMat != null)
+            {
+                sr.sharedMaterial = _ghostGlowMat;
+                Color c = GhostColorStart;
+                c.a = initAlpha;
+                sr.color = c;
+            }
+            else if (_ghostHdrMat != null)
             {
                 sr.sharedMaterial = _ghostHdrMat;
-                sr.color = new Color(1f, 1f, 1f, GhostAlpha);
+                sr.color = new Color(1f, 1f, 1f, initAlpha);
             }
             else
             {
@@ -419,47 +521,195 @@ namespace ChubbyWhale.Player
             Vector3 worldPos = _playerSprite.transform.position;
             Vector3 worldScale = _playerSprite.transform.lossyScale;
             sr.transform.position = worldPos;
-            sr.transform.localScale = worldScale;
+            sr.transform.localScale = new Vector3(worldScale.x * 1.03f, worldScale.y * 0.99f, worldScale.z);
 
             _activeGhosts.Add(new ActiveGhost
             {
                 renderer = sr,
                 startPos = worldPos,
                 startScale = worldScale,
+                initialAlpha = initAlpha,
                 age = 0f
             });
         }
 
         private void EmitTrailParticle()
         {
+            const float ppu = GameConfigSO.PixelsPerUnit;
             Vector2 origin = GetEmitOrigin();
-            Vector2 pos = origin + new Vector2(
-                UnityEngine.Random.Range(-6f, 6f) / GameConfigSO.PixelsPerUnit,
-                UnityEngine.Random.Range(-18f, 18f) / GameConfigSO.PixelsPerUnit);
-            Vector2 vel = new Vector2(
-                UnityEngine.Random.Range(TrailVxMin, TrailVxMax),
-                UnityEngine.Random.Range(-TrailVyRange, TrailVyRange));
-            float life = TrailLife * UnityEngine.Random.Range(0.7f, 1.15f);
-            int sizePx = TrailSizesPx[UnityEngine.Random.Range(0, TrailSizesPx.Length)];
-            Color col = UnityEngine.Random.value < 0.2f ? ColTrailHighlight : ColTrail;
-            EmitParticle(pos, vel, life, sizePx, col);
+            float roll = UnityEngine.Random.value;
+
+            if (roll < 0.55f && _waterBladeSprite != null)
+            {
+                // Delicate pixel splash droplet / short hydro wisp
+                Vector2 pos = origin + new Vector2(
+                    UnityEngine.Random.Range(-8f, 6f) / ppu,
+                    UnityEngine.Random.Range(-28f, 26f) / ppu);
+                Vector2 vel = new Vector2(
+                    UnityEngine.Random.Range(TrailVxMin, TrailVxMax),
+                    UnityEngine.Random.Range(-TrailVyRange * 0.45f, TrailVyRange * 0.65f));
+                float life = TrailLife * UnityEngine.Random.Range(0.55f, 0.95f);
+                float lenSc = UnityEngine.Random.Range(0.42f, 0.72f);
+                float thSc = UnityEngine.Random.Range(0.38f, 0.60f);
+                Color col = UnityEngine.Random.value < 0.35f ? ColTrailHighlight : ColTrail;
+                EmitCustomParticle(
+                    _waterBladeSprite, pos, vel, life, new Vector2(lenSc, thSc),
+                    col, accelY: -55f / ppu, dragPerSec: 3.0f, rotateToVel: true, shrinkEndFactor: 0.45f, useAdditive: true);
+            }
+            else if (roll < 0.80f && _glossyBubbleSprite != null)
+            {
+                // Petite glossy rising deep-sea bubble
+                Vector2 pos = origin + new Vector2(
+                    UnityEngine.Random.Range(-10f, 6f) / ppu,
+                    UnityEngine.Random.Range(-24f, 22f) / ppu);
+                Vector2 vel = new Vector2(
+                    UnityEngine.Random.Range(-72f, -26f) / ppu,
+                    UnityEngine.Random.Range(14f, 44f) / ppu);
+                float diamPx = UnityEngine.Random.Range(4.8f, 9.5f);
+                float life = UnityEngine.Random.Range(0.28f, 0.46f);
+                EmitCustomParticle(
+                    _glossyBubbleSprite, pos, vel, life, new Vector2(diamPx / 24f, diamPx / 24f),
+                    new Color(1f, 1f, 1f, 0.86f), accelY: 95f / ppu, dragPerSec: 3.2f, rotateToVel: false, shrinkEndFactor: -0.08f, useAdditive: false);
+            }
+            else
+            {
+                // Tiny crisp 4-point sparkle glint
+                Vector2 pos = origin + new Vector2(
+                    UnityEngine.Random.Range(-6f, 8f) / ppu,
+                    UnityEngine.Random.Range(-30f, 30f) / ppu);
+                Vector2 vel = new Vector2(
+                    UnityEngine.Random.Range(-85f, -30f) / ppu,
+                    UnityEngine.Random.Range(-10f, 22f) / ppu);
+                float sc = UnityEngine.Random.Range(0.36f, 0.62f);
+                float life = UnityEngine.Random.Range(0.20f, 0.34f);
+                EmitCustomParticle(
+                    _starSparkleSprite != null ? _starSparkleSprite : _pixelSquareSprite,
+                    pos, vel, life, new Vector2(sc, sc),
+                    ColTrailHighlight, accelY: 16f / ppu, dragPerSec: 3.6f, rotateToVel: false, shrinkEndFactor: 0.55f, useAdditive: true);
+            }
         }
 
         private void SpawnBurst()
         {
             if (_playerTransform == null) return;
-            Vector2 origin = GetEmitOrigin();
-            for (int i = 0; i < BurstCount; i++)
+            const float ppu = GameConfigSO.PixelsPerUnit;
+            Vector2 origin = GetEmitOrigin() + new Vector2(0f, -6f / ppu);
+
+            // 1) 8 light arcing splash droplets flicked cleanly behind the whale's tail
+            for (int i = 0; i < BurstSplashCount; i++)
             {
-                float ang = UnityEngine.Random.Range(-BurstSpreadRad, BurstSpreadRad);
-                Vector2 dir = new Vector2(-Mathf.Cos(ang), Mathf.Sin(ang));
+                float frac = (i + 0.5f) / BurstSplashCount;
+                float ang = Mathf.Lerp(-BurstSpreadRad, BurstSpreadRad, frac) + UnityEngine.Random.Range(-0.10f, 0.10f);
+                Vector2 dir = new Vector2(-Mathf.Cos(ang), Mathf.Sin(ang) + 0.22f).normalized;
                 Vector2 pos = origin + new Vector2(
-                    UnityEngine.Random.Range(-8f, 8f) / GameConfigSO.PixelsPerUnit,
-                    UnityEngine.Random.Range(-14f, 14f) / GameConfigSO.PixelsPerUnit);
+                    UnityEngine.Random.Range(-6f, 4f) / ppu,
+                    UnityEngine.Random.Range(-14f, 14f) / ppu);
                 float spd = UnityEngine.Random.Range(BurstSpeedMin, BurstSpeedMax);
-                float life = BurstLife * UnityEngine.Random.Range(0.75f, 1.2f);
-                int sizePx = BurstSizesPx[UnityEngine.Random.Range(0, BurstSizesPx.Length)];
-                EmitParticle(pos, dir * spd, life, sizePx, ColBurst);
+                float life = BurstLife * UnityEngine.Random.Range(0.75f, 1.20f);
+                float lenSc = UnityEngine.Random.Range(0.48f, 0.80f);
+                float thSc = UnityEngine.Random.Range(0.45f, 0.72f);
+                Color col = (i % 3 == 0) ? ColTrailHighlight : ColBurst;
+                EmitCustomParticle(
+                    _waterBladeSprite != null ? _waterBladeSprite : _pixelSquareSprite,
+                    pos, dir * spd, life, new Vector2(lenSc, thSc),
+                    col, accelY: -120f / ppu, dragPerSec: 4.4f, rotateToVel: true, shrinkEndFactor: 0.50f, useAdditive: true);
+            }
+
+            // 2) 4 petite glossy water bubbles rising from wake
+            if (_glossyBubbleSprite != null)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    float ang = UnityEngine.Random.Range(-0.60f, 0.75f);
+                    Vector2 dir = new Vector2(-Mathf.Cos(ang), Mathf.Sin(ang));
+                    Vector2 pos = origin + new Vector2(UnityEngine.Random.Range(-8f, 4f) / ppu, UnityEngine.Random.Range(-16f, 18f) / ppu);
+                    float spd = UnityEngine.Random.Range(85f, 175f) / ppu;
+                    float diamPx = UnityEngine.Random.Range(5.5f, 10.5f);
+                    EmitCustomParticle(
+                        _glossyBubbleSprite, pos, dir * spd, UnityEngine.Random.Range(0.28f, 0.44f),
+                        new Vector2(diamPx / 24f, diamPx / 24f), new Color(1f, 1f, 1f, 0.90f),
+                        accelY: 105f / ppu, dragPerSec: 3.4f, rotateToVel: false, shrinkEndFactor: -0.10f, useAdditive: false);
+                }
+            }
+
+            // 3) 3 tiny 4-point star glints
+            if (_starSparkleSprite != null)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    Vector2 pos = origin + new Vector2(UnityEngine.Random.Range(-14f, 6f) / ppu, UnityEngine.Random.Range(-22f, 24f) / ppu);
+                    Vector2 vel = new Vector2(UnityEngine.Random.Range(-95f, -35f) / ppu, UnityEngine.Random.Range(8f, 32f) / ppu);
+                    float sc = UnityEngine.Random.Range(0.45f, 0.75f);
+                    EmitCustomParticle(
+                        _starSparkleSprite, pos, vel, UnityEngine.Random.Range(0.22f, 0.34f),
+                        new Vector2(sc, sc), ColTrailHighlight, accelY: 18f / ppu, dragPerSec: 3.4f,
+                        rotateToVel: false, shrinkEndFactor: 0.60f, useAdditive: true);
+                }
+            }
+        }
+
+        private void SpawnStopBubbles()
+        {
+            if (_playerTransform == null) return;
+            const float ppu = GameConfigSO.PixelsPerUnit;
+            Vector2 origin = GetEmitOrigin();
+
+            // 5~6 gentle rising bubbles dissolving the wake when dash finishes
+            int count = UnityEngine.Random.Range(5, 7);
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 pos = origin + new Vector2(
+                    UnityEngine.Random.Range(-14f, 8f) / ppu,
+                    UnityEngine.Random.Range(-24f, 22f) / ppu);
+                Vector2 vel = new Vector2(
+                    UnityEngine.Random.Range(-85f, -24f) / ppu,
+                    UnityEngine.Random.Range(18f, 52f) / ppu);
+                float diamPx = UnityEngine.Random.Range(5.2f, 10.5f);
+                float life = UnityEngine.Random.Range(0.42f, 0.58f);
+                EmitCustomParticle(
+                    _glossyBubbleSprite != null ? _glossyBubbleSprite : _pixelSquareSprite,
+                    pos, vel, life, new Vector2(diamPx / 24f, diamPx / 24f),
+                    new Color(1f, 1f, 1f, 0.84f), accelY: 85f / ppu, dragPerSec: 3.0f,
+                    rotateToVel: false, shrinkEndFactor: -0.06f, useAdditive: false, alphaPower: 1.3f);
+            }
+        }
+
+        private void EmitCoastBubble(float coastFrac)
+        {
+            const float ppu = GameConfigSO.PixelsPerUnit;
+            Vector2 origin = GetEmitOrigin();
+            if (UnityEngine.Random.value < 0.72f && _glossyBubbleSprite != null)
+            {
+                Vector2 pos = origin + new Vector2(
+                    UnityEngine.Random.Range(-10f, 6f) / ppu,
+                    UnityEngine.Random.Range(-22f, 20f) / ppu);
+                Vector2 vel = new Vector2(
+                    UnityEngine.Random.Range(-64f, -18f) / ppu,
+                    UnityEngine.Random.Range(16f, 42f) / ppu);
+                float diamPx = UnityEngine.Random.Range(4.4f, 8.8f);
+                float life = UnityEngine.Random.Range(0.42f, 0.56f);
+                EmitCustomParticle(
+                    _glossyBubbleSprite, pos, vel, life, new Vector2(diamPx / 24f, diamPx / 24f),
+                    new Color(1f, 1f, 1f, Mathf.Lerp(0.45f, 0.82f, coastFrac)),
+                    accelY: 82f / ppu, dragPerSec: 2.8f, rotateToVel: false, shrinkEndFactor: -0.05f,
+                    useAdditive: false, alphaPower: 1.3f);
+            }
+            else if (_starSparkleSprite != null)
+            {
+                Vector2 pos = origin + new Vector2(
+                    UnityEngine.Random.Range(-8f, 6f) / ppu,
+                    UnityEngine.Random.Range(-24f, 24f) / ppu);
+                Vector2 vel = new Vector2(
+                    UnityEngine.Random.Range(-58f, -20f) / ppu,
+                    UnityEngine.Random.Range(8f, 26f) / ppu);
+                float sc = UnityEngine.Random.Range(0.32f, 0.52f);
+                float life = UnityEngine.Random.Range(0.30f, 0.44f);
+                Color col = ColTrailHighlight;
+                col.a = Mathf.Lerp(0.35f, 0.78f, coastFrac);
+                EmitCustomParticle(
+                    _starSparkleSprite, pos, vel, life, new Vector2(sc, sc),
+                    col, accelY: 22f / ppu, dragPerSec: 3.2f, rotateToVel: false, shrinkEndFactor: 0.50f,
+                    useAdditive: true, alphaPower: 1.3f);
             }
         }
 
@@ -488,10 +738,20 @@ namespace ChubbyWhale.Player
             float accelY,
             float dragPerSec,
             bool rotateToVel,
-            float shrinkEndFactor)
+            float shrinkEndFactor,
+            bool useAdditive = false,
+            float alphaPower = 2.0f)
         {
             SpriteRenderer sr = _particlePool.Get();
             sr.sprite = sprite != null ? sprite : _pixelSquareSprite;
+            if (useAdditive && _additiveMat != null)
+            {
+                sr.sharedMaterial = _additiveMat;
+            }
+            else if (_ringMat != null)
+            {
+                sr.sharedMaterial = _ringMat;
+            }
             sr.color = color;
             sr.transform.localScale = new Vector3(baseScale.x, baseScale.y, 1f);
             sr.transform.localEulerAngles = rotateToVel && vel.sqrMagnitude > 0.0001f
@@ -511,7 +771,8 @@ namespace ChubbyWhale.Player
                 dragPerSec = dragPerSec,
                 rotateToVel = rotateToVel,
                 baseScale = baseScale,
-                shrinkEndFactor = shrinkEndFactor
+                shrinkEndFactor = shrinkEndFactor,
+                alphaPower = alphaPower
             });
         }
 
@@ -529,14 +790,27 @@ namespace ChubbyWhale.Player
                 }
 
                 float t = g.age / GhostLife;
-                Color c = _ghostHdrMat != null ? Color.white : GhostTintFallback;
-                c.a = GhostAlpha * (1f - t);
+                Color c;
+                if (_ghostGlowMat != null)
+                {
+                    c = t < 0.45f
+                        ? Color.Lerp(GhostColorStart, GhostColorMid, t / 0.45f)
+                        : Color.Lerp(GhostColorMid, GhostColorEnd, (t - 0.45f) / 0.55f);
+                    c.a = g.initialAlpha * Mathf.Pow(1f - t, 1.35f);
+                }
+                else
+                {
+                    c = _ghostHdrMat != null ? Color.white : GhostTintFallback;
+                    c.a = g.initialAlpha * 0.6f * (1f - t);
+                }
                 g.renderer.color = c;
                 g.renderer.transform.position = new Vector3(
                     g.startPos.x - GhostDriftUnits * t,
                     g.startPos.y,
                     g.startPos.z);
-                g.renderer.transform.localScale = Vector3.Lerp(g.startScale, g.startScale * GhostShrink, t);
+                float sx = Mathf.Lerp(1.03f, 0.96f, t);
+                float sy = Mathf.Lerp(0.99f, 0.93f, t);
+                g.renderer.transform.localScale = new Vector3(g.startScale.x * sx, g.startScale.y * sy, g.startScale.z);
             }
         }
 
@@ -614,7 +888,7 @@ namespace ChubbyWhale.Player
                 float t = Mathf.Clamp01(p.life / p.lifeMax);
                 float elapsedU = 1f - t;
                 Color c = p.baseColor;
-                c.a = p.baseColor.a * (t * t);
+                c.a = p.baseColor.a * Mathf.Pow(t, p.alphaPower);
                 p.renderer.color = c;
                 p.renderer.transform.position = SnapToPixel(p.pos);
 
@@ -693,6 +967,118 @@ namespace ChubbyWhale.Player
             }
         }
 
+        private void SpawnCompactWaterRing(Vector2 center)
+        {
+            Material mat = _additiveMat != null ? _additiveMat : _ringMat;
+            var go = new GameObject("DashCompactWaterRing");
+            go.transform.SetParent(transform, false);
+            LineRenderer ring = CreateRingLine(go.transform, "Ring", 3.0f / GameConfigSO.PixelsPerUnit, new Color(0.84f, 0.98f, 1f, 0.88f));
+            if (mat != null) ring.sharedMaterial = mat;
+            ring.sortingOrder = 2;
+
+            var item = new ActiveCompactRing
+            {
+                go = go,
+                ring = ring,
+                center = center,
+                age = 0f
+            };
+            _activeCompactRings.Add(item);
+            UpdateCompactRingGeometry(item);
+        }
+
+        private void UpdateCompactRings(float dt)
+        {
+            for (int i = _activeCompactRings.Count - 1; i >= 0; i--)
+            {
+                ActiveCompactRing item = _activeCompactRings[i];
+                item.age += dt;
+                if (item.age >= CompactRingLife)
+                {
+                    if (item.go != null) Destroy(item.go);
+                    _activeCompactRings.RemoveAt(i);
+                    continue;
+                }
+                UpdateCompactRingGeometry(item);
+            }
+        }
+
+        private static void UpdateCompactRingGeometry(ActiveCompactRing item)
+        {
+            const float ppu = GameConfigSO.PixelsPerUnit;
+            float u = Mathf.Clamp01(item.age / CompactRingLife);
+            float ease = 1f - Mathf.Pow(1f - u, 2.2f);
+            // Compact vertical radius (18px -> 42px) so it frames the whale neatly without clipping the ground
+            float ry = Mathf.Lerp(18f / ppu, 42f / ppu, ease);
+            float fade = Mathf.Pow(1f - u, 1.3f);
+            Vector2 c = item.center + new Vector2(-12f / ppu * u, 0f);
+            item.ring.startWidth = item.ring.endWidth = Mathf.Lerp(3.0f, 0.8f, u) / ppu;
+            SetRingVerts(item.ring, c, ry, 0.44f, Color.Lerp(new Color(0.92f, 1f, 1f, 0.88f * fade), new Color(0.32f, 0.90f, 1f, 0.88f * fade), u));
+        }
+
+        private void EnsureTailRibbon()
+        {
+            if (_tailRibbon != null) return;
+            Material mat = _additiveMat != null ? _additiveMat : _ringMat;
+            var go = new GameObject("DashTailSilkRibbon");
+            go.transform.SetParent(transform, false);
+            var tr = go.AddComponent<TrailRenderer>();
+            tr.sortingLayerName = "Player";
+            tr.sortingOrder = 0;
+            tr.time = 0.22f;
+            tr.minVertexDistance = 0.08f;
+            tr.emitting = false;
+            tr.autodestruct = false;
+            if (mat != null) tr.sharedMaterial = mat;
+
+            float wUnits = 3.2f / GameConfigSO.PixelsPerUnit;
+            tr.widthCurve = new AnimationCurve(
+                new Keyframe(0f, wUnits),
+                new Keyframe(0.55f, wUnits * 0.45f),
+                new Keyframe(1f, 0f));
+
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color(0.90f, 1.00f, 1.00f), 0f),
+                    new GradientColorKey(new Color(0.30f, 0.88f, 1.00f), 0.45f),
+                    new GradientColorKey(new Color(0.14f, 0.52f, 0.96f), 1f)
+                },
+                new[]
+                {
+                    new GradientAlphaKey(0.62f, 0f),
+                    new GradientAlphaKey(0.30f, 0.55f),
+                    new GradientAlphaKey(0f, 1f)
+                });
+            tr.colorGradient = grad;
+            _tailRibbon = tr;
+        }
+
+        private void ActivateTailRibbon()
+        {
+            EnsureTailRibbon();
+            UpdateTailRibbonAnchor();
+            if (_tailRibbon != null)
+            {
+                _tailRibbon.widthMultiplier = 1f;
+                _tailRibbon.Clear();
+                _tailRibbon.emitting = true;
+            }
+        }
+
+        private void UpdateTailRibbonAnchor()
+        {
+            if (_playerTransform == null || _tailRibbon == null) return;
+            const float ppu = GameConfigSO.PixelsPerUnit;
+            Vector3 p = _playerTransform.position;
+            float waveY = Mathf.Sin(_ribbonTime * 19f) * (3.5f / ppu);
+            _tailRibbon.transform.position = new Vector3(
+                p.x - 18f / ppu,
+                p.y + 34f / ppu + waveY,
+                0f);
+        }
+
         private static void UpdateShieldRingGeometry(ActiveShieldRing item)
         {
             float rp = Mathf.Clamp01(item.age / 0.13f);
@@ -733,6 +1119,31 @@ namespace ChubbyWhale.Player
 
         private void EnsurePools()
         {
+            if (_ringMat == null)
+            {
+                Shader defSh = Shader.Find("Sprites/Default");
+                if (defSh != null) _ringMat = new Material(defSh);
+            }
+
+            if (_ghostGlowMat == null || _additiveMat == null)
+            {
+                Shader glowSh = Resources.Load<Shader>("Shaders/SpriteDashGlow")
+                    ?? Shader.Find("ChubbyWhale/SpriteDashGlow");
+                if (glowSh != null)
+                {
+                    if (_ghostGlowMat == null)
+                    {
+                        _ghostGlowMat = new Material(glowSh);
+                        _ghostGlowMat.SetFloat(SilhouettePropId, 1f);
+                    }
+                    if (_additiveMat == null)
+                    {
+                        _additiveMat = new Material(glowSh);
+                        _additiveMat.SetFloat(SilhouettePropId, 0f);
+                    }
+                }
+            }
+
             if (_ghostHdrMat == null)
             {
                 Shader sh = Resources.Load<Shader>("Shaders/SpriteHdrModulate")
@@ -743,6 +1154,71 @@ namespace ChubbyWhale.Player
                     _ghostHdrMat.SetVector(ModulatePropId, GhostHdrModulate);
                 }
             }
+
+            if (_waterBladeSprite == null)
+            {
+                const int bw = 32;
+                const int bh = 12;
+                _waterBladeTex = new Texture2D(bw, bh, TextureFormat.RGBA32, false)
+                {
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp
+                };
+                for (int y = 0; y < bh; y++)
+                {
+                    float ny = ((y + 0.5f) / bh - 0.5f) * 2f;
+                    for (int x = 0; x < bw; x++)
+                    {
+                        // Leading head at right (nx -> +1), razor-sharp tail at left (nx -> -1)
+                        float u = (x + 0.5f) / bw;
+                        float halfH = u < 0.75f
+                            ? Mathf.Pow(u / 0.75f, 0.72f)
+                            : Mathf.Sqrt(Mathf.Max(0f, 1f - Mathf.Pow((u - 0.75f) / 0.25f, 2f)));
+                        float d = halfH > 0.01f ? Mathf.Abs(ny) / halfH : 2f;
+                        Color px = Color.clear;
+                        if (d < 1f)
+                        {
+                            float core = Mathf.Clamp01(1f - d * 1.45f);
+                            float alpha = Mathf.Clamp01(1f - d * d) * Mathf.Clamp01(u * 2.2f);
+                            px = Color.Lerp(new Color(0.26f, 0.88f, 1f, alpha), new Color(0.96f, 1f, 1f, alpha), core);
+                        }
+                        _waterBladeTex.SetPixel(x, y, px);
+                    }
+                }
+                _waterBladeTex.Apply();
+                _waterBladeSprite = Sprite.Create(_waterBladeTex, new Rect(0, 0, bw, bh), new Vector2(0.75f, 0.5f), GameConfigSO.PixelsPerUnit);
+            }
+
+            if (_starSparkleSprite == null)
+            {
+                const int ss = 24;
+                _starSparkleTex = new Texture2D(ss, ss, TextureFormat.RGBA32, false)
+                {
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp
+                };
+                for (int y = 0; y < ss; y++)
+                {
+                    float ny = ((y + 0.5f) / ss - 0.5f) * 2f;
+                    for (int x = 0; x < ss; x++)
+                    {
+                        float nx = ((x + 0.5f) / ss - 0.5f) * 2f;
+                        float ax = Mathf.Abs(nx);
+                        float ay = Mathf.Abs(ny);
+                        // Crisp 4-point star diamond falloff
+                        float star = Mathf.Max(
+                            Mathf.Clamp01(1f - (ax * 1.05f + ay * 4.2f)),
+                            Mathf.Clamp01(1f - (ay * 1.05f + ax * 4.2f)));
+                        float centerGlow = Mathf.Clamp01(1f - Mathf.Sqrt(nx * nx + ny * ny) * 1.6f);
+                        float a = Mathf.Clamp01(Mathf.Max(star, centerGlow * 0.85f));
+                        _starSparkleTex.SetPixel(x, y, new Color(0.92f, 1f, 1f, a));
+                    }
+                }
+                _starSparkleTex.Apply();
+                _starSparkleSprite = Sprite.Create(_starSparkleTex, new Rect(0, 0, ss, ss), new Vector2(0.5f, 0.5f), GameConfigSO.PixelsPerUnit);
+            }
+
+            EnsureTailRibbon();
 
             if (_pixelSquareSprite == null)
             {

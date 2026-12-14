@@ -278,6 +278,8 @@ namespace ChubbyWhale.Chase
 
             if (enragedNow)
             {
+                // Extend chase window so the 2.50s enrage transformation cinematic plays fully + ~0.9s post-reveal rush
+                _chaseTimer = Mathf.Max(_chaseTimer, 3.40f);
                 _wall?.RetreatForBoss();
                 _chaser.PlayEnrageBurst();
                 _audio?.PlaySfx("chase_warning", 3.5f, 0.75f);

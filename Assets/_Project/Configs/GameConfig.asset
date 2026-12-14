@@ -30,6 +30,7 @@ MonoBehaviour:
   overheadClearance: 1.03125
   slideHeightRatio: 0.52
   slideMinTime: 0.32
+  slideMaxTime: 0.7
   slideSpeedMult: 1.06
   airFastfallEnabled: 1
   airFastfallBoost: 14.0625
@@ -47,7 +48,7 @@ MonoBehaviour:
   nearMissSlideLead: 2.34375
   dashChargeMax: 3
   dashSpeedMult: 1.35
-  dashTime: 1
+  dashTime: 1.5
   dashIgnoresHazard: 1
   dashChargeLoseOnHit: 1
   testSpeedMin: 0

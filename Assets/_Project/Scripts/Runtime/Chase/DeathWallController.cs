@@ -22,8 +22,18 @@ namespace ChubbyWhale.Chase
         private const float VertTopUnits = 1200f / Ppu;
         private const float VertBottomUnits = -1400f / Ppu;
         private const int StreamCount = 44;
-        private const float RetreatDuration = 0.85f;
-        private const float RetreatOffsetSpeedUnits = 460f / Ppu;
+        private const float EnrageSurgeAdvanceSec = 0.85f;
+        private const float EnrageSurgeSec = 1.15f;
+        private const float EnragePartSec = 1.35f;
+        private const float EnragePressGapUnits = 110f / Ppu;
+        private const float RetreatOffsetSpeedUnits = 240f / Ppu;
+
+        private static readonly int SplitAmountId = Shader.PropertyToID("_SplitAmount");
+        private static readonly int SplitOriginXId = Shader.PropertyToID("_SplitOriginX");
+        private static readonly int SplitCenterYId = Shader.PropertyToID("_SplitCenterY");
+        private static readonly int SplitOpenYId = Shader.PropertyToID("_SplitOpenY");
+        private static readonly int SplitSlopeId = Shader.PropertyToID("_SplitSlope");
+        private static readonly int SplitPhaseId = Shader.PropertyToID("_SplitPhase");
 
         private struct SurgeMote
         {
@@ -55,13 +65,6 @@ namespace ChubbyWhale.Chase
             new Color(0.016f, 0.048f, 0.098f, 0.0f),
         };
 
-        private static readonly float[] RetreatYOffsetsUnits =
-        {
-            220f / Ppu,
-            90f / Ppu,
-            -30f / Ppu,
-        };
-
         [Header("Dependencies")]
         [SerializeField] private GameConfigSO gameConfig;
         [SerializeField] private DifficultyConfigSO difficultyConfig;
@@ -74,13 +77,16 @@ namespace ChubbyWhale.Chase
         private bool _active;
         private bool _parked;
         private bool _retreating;
+        private bool _retreatShattered;
         private float _retreatTimer;
+        private float _retreatStartGap;
         private float _alpha = 1f;
         private float _spawnAccum;
 
         private Transform _waveRoot;
         private readonly List<WaveLayer> _waves = new List<WaveLayer>(4);
         private readonly SurgeMote[] _motes = new SurgeMote[StreamCount];
+        private Material _wallSplitMat;
 
         private SpriteRenderer _solidCurtainRenderer;
         private SpriteRenderer _fadeCurtainRenderer;
@@ -133,9 +139,11 @@ namespace ChubbyWhale.Chase
             WallX = playerXUnits - startGap;
             _parked = false;
             _retreating = false;
+            _retreatShattered = false;
             _retreatTimer = 0f;
             _alpha = 1f;
             _spawnAccum = 0f;
+            ResetSplitShader();
 
             for (int i = 0; i < _motes.Length; i++)
             {
@@ -154,6 +162,8 @@ namespace ChubbyWhale.Chase
             _active = false;
             _parked = false;
             _retreating = false;
+            _retreatShattered = false;
+            ResetSplitShader();
             SetVisible(false);
         }
 
@@ -170,41 +180,28 @@ namespace ChubbyWhale.Chase
             }
 
             EnsureVisualsBuilt();
+            ResetSplitShader();
             _active = true;
             _retreating = true;
+            _retreatShattered = false;
             _retreatTimer = 0f;
             _parked = false;
             _alpha = 1f;
             SetVisible(true);
 
-            // Pull wall into visible left screen edge so Boss P2 retreat burst is always visible (matching Godot DeathWall.gd)
+            // Stage 1: pull wall into visible left screen edge so it surges forward smoothly over 0.85s
+            // to swallow Black Whale and press to ~110px behind the player (visual pressure only, no kill)
             if (_player != null)
             {
                 float ratio = gameConfig != null ? gameConfig.cameraPlayerScreenRatio : 0.30f;
                 float leftVis = _player.transform.position.x - GetViewWidthUnits() * ratio;
-                WallX = Mathf.Max(WallX, leftVis + 88f / Ppu);
+                WallX = Mathf.Max(WallX, leftVis + 48f / Ppu);
+                _retreatStartGap = Mathf.Clamp(_player.transform.position.x - WallX, EnragePressGapUnits + 32f / Ppu, 340f / Ppu);
+                WallX = _player.transform.position.x - _retreatStartGap;
             }
-
-            if (fxCatalog != null)
+            else
             {
-                Transform host = transform.parent != null ? transform.parent : transform;
-                float baseY = _player != null ? _player.transform.position.y : 0f;
-                for (int i = 0; i < RetreatYOffsetsUnits.Length; i++)
-                {
-                    var go = new GameObject("WallRetreatFx");
-                    go.transform.SetParent(host, false);
-                    go.transform.position = new Vector3(WallX + 16f / Ppu, baseY + RetreatYOffsetsUnits[i], 0f);
-                    go.transform.localScale = new Vector3(1.70f, 1.70f, 1f);
-                    var fx = go.AddComponent<PixelFxPlayer>();
-                    if (fx.Play(fxCatalog, "chase/wall_retreat", oneShot: true, speedScale: 1.35f, normalizedPhase: i * 0.14f, autoDestroy: true, sortingLayer: "ChaseBoss", sortingOrder: 3))
-                    {
-                        fx.Renderer.color = new Color(0.75f, 0.94f, 1.0f, 0.94f);
-                    }
-                    else
-                    {
-                        SafeDestroy(go);
-                    }
-                }
+                _retreatStartGap = 240f / Ppu;
             }
 
             SyncVisualTransforms();
@@ -227,17 +224,47 @@ namespace ChubbyWhale.Chase
             if (_retreating)
             {
                 _retreatTimer += dt;
-                WallX += (_player.SpeedUnits - RetreatOffsetSpeedUnits) * dt;
-                _alpha = Mathf.Max(0f, 1f - _retreatTimer / RetreatDuration);
+                if (_retreatTimer < EnrageSurgeSec)
+                {
+                    // Stage 1 (0..0.85s advance + 0.85..1.15s pressure hold): authentic wall swallows Black Whale
+                    float u = Mathf.Clamp01(_retreatTimer / EnrageSurgeAdvanceSec);
+                    float ease = 1f - Mathf.Pow(1f - u, 2.2f);
+                    float gap = Mathf.Lerp(_retreatStartGap, EnragePressGapUnits, ease);
+                    WallX = _player.transform.position.x - gap;
+                    _alpha = 1f;
+                    ResetSplitShader();
+                    StepMotes(dt);
+                }
+                else
+                {
+                    // Stage 3 (1.15..2.50s): AbyssWallSplit.shader smoothly parts the authentic wall along V-diagonals!
+                    if (!_retreatShattered)
+                    {
+                        _retreatShattered = true;
+                        TriggerVRetreatShatter();
+                    }
+
+                    float partElapsed = _retreatTimer - EnrageSurgeSec;
+                    float partT = Mathf.Clamp01(partElapsed / EnragePartSec);
+                    float easePart = 1f - Mathf.Pow(1f - partT, 1.85f);
+                    WallX += (_player.SpeedUnits - RetreatOffsetSpeedUnits) * dt;
+                    _alpha = Mathf.Pow(Mathf.Max(0f, 1f - partT), 1.10f);
+
+                    UpdateSplitShader(easePart, _player.transform.position.y + 68f / Ppu, _retreatTimer * 6.0f);
+                    StepRetreatMotes(dt);
+                }
+
                 SyncVisualTransforms();
                 ApplyAlphaToSpritesAndWaves();
                 RebuildMotesMesh();
 
-                if (_retreatTimer >= RetreatDuration)
+                if (_retreatTimer >= EnrageSurgeSec + EnragePartSec)
                 {
                     _active = false;
                     _retreating = false;
+                    _retreatShattered = false;
                     _alpha = 1f;
+                    ResetSplitShader();
                     SetVisible(false);
                 }
                 return;
@@ -274,7 +301,78 @@ namespace ChubbyWhale.Chase
             SafeDestroy(_fadeSprite);
             SafeDestroy(_fadeTex);
             SafeDestroy(_motesMesh);
+            SafeDestroy(_wallSplitMat);
             SafeDestroy(_spriteDefaultMat);
+        }
+
+        private void ResetSplitShader()
+        {
+            if (_wallSplitMat != null)
+            {
+                _wallSplitMat.SetFloat(SplitAmountId, 0f);
+                _wallSplitMat.SetFloat(SplitOpenYId, 0f);
+            }
+        }
+
+        private void UpdateSplitShader(float splitAmount, float centerY, float phase)
+        {
+            if (_wallSplitMat == null) return;
+            _wallSplitMat.SetFloat(SplitAmountId, splitAmount);
+            _wallSplitMat.SetFloat(SplitOriginXId, WallX + 20f / Ppu);
+            _wallSplitMat.SetFloat(SplitCenterYId, centerY);
+            _wallSplitMat.SetFloat(SplitOpenYId, splitAmount * (340f / Ppu));
+            _wallSplitMat.SetFloat(SplitSlopeId, 0.52f);
+            _wallSplitMat.SetFloat(SplitPhaseId, phase);
+        }
+
+        private void TriggerVRetreatShatter()
+        {
+            float baseY = _player != null ? _player.transform.position.y + 68f / Ppu : 1.0f;
+
+            // Reverse all 44 SurgeMotes into graceful diagonal back-UP and back-DOWN ocean streaks & spray droplets
+            for (int i = 0; i < _motes.Length; i++)
+            {
+                bool upper = (i % 2 == 0);
+                float frac = Random.Range(0.04f, 0.92f);
+                float xOff = -frac * (340f / Ppu);
+                float yOff = upper
+                    ? baseY + 18f / Ppu + frac * (165f / Ppu) + Random.Range(-28f, 24f) / Ppu
+                    : baseY - 14f / Ppu - frac * (140f / Ppu) + Random.Range(-24f, 28f) / Ppu;
+                bool isStreak = (i % 5) < 3;
+                _motes[i] = new SurgeMote
+                {
+                    active = true,
+                    interior = (i % 3 == 0),
+                    streak = isStreak,
+                    off = new Vector2(xOff, yOff),
+                    vx = -Random.Range(145f, 290f) / Ppu,
+                    vy = (upper ? 1f : -1f) * Random.Range(75f, 185f) / Ppu,
+                    len = Random.Range(24f, 52f) / Ppu,
+                    size = isStreak ? (Random.value < 0.65f ? 2.2f : 3.0f) / Ppu : Random.Range(3.2f, 5.8f) / Ppu,
+                    t = 0f,
+                    life = Random.Range(0.90f, 1.28f)
+                };
+            }
+        }
+
+        private void StepRetreatMotes(float dt)
+        {
+            for (int i = 0; i < _motes.Length; i++)
+            {
+                if (!_motes[i].active) continue;
+                _motes[i].t += dt;
+                if (_motes[i].t >= _motes[i].life)
+                {
+                    _motes[i].active = false;
+                    continue;
+                }
+
+                float drag = Mathf.Max(0f, 1f - 0.85f * dt);
+                _motes[i].vx *= drag;
+                _motes[i].vy *= drag;
+                _motes[i].off.x += _motes[i].vx * dt;
+                _motes[i].off.y += _motes[i].vy * dt;
+            }
         }
 
         private static void SafeDestroy(Object obj)
@@ -293,6 +391,10 @@ namespace ChubbyWhale.Chase
 
             _visualsBuilt = true;
             _spriteDefaultMat = new Material(Shader.Find("Sprites/Default"));
+            Shader splitSh = Resources.Load<Shader>("Shaders/AbyssWallSplit")
+                ?? Shader.Find("ChubbyWhale/AbyssWallSplit");
+            _wallSplitMat = splitSh != null ? new Material(splitSh) : null;
+            Material wallMat = _wallSplitMat != null ? _wallSplitMat : _spriteDefaultMat;
 
             // 1. Standard URP-2D-safe SpriteRenderers for left abyss curtain (no Mesh UV artifacts)
             _solidTex = new Texture2D(1, 1, TextureFormat.RGBA32, false)
@@ -307,7 +409,7 @@ namespace ChubbyWhale.Chase
             var solidGo = new GameObject("AbyssCurtainSolid");
             solidGo.transform.SetParent(transform, false);
             _solidCurtainRenderer = solidGo.AddComponent<SpriteRenderer>();
-            _solidCurtainRenderer.sharedMaterial = _spriteDefaultMat;
+            _solidCurtainRenderer.sharedMaterial = wallMat;
             _solidCurtainRenderer.sprite = _solidSprite;
             _solidCurtainRenderer.sortingLayerName = "ChaseBoss";
             _solidCurtainRenderer.sortingOrder = 0;
@@ -318,7 +420,7 @@ namespace ChubbyWhale.Chase
             var fadeGo = new GameObject("AbyssCurtainFade");
             fadeGo.transform.SetParent(transform, false);
             _fadeCurtainRenderer = fadeGo.AddComponent<SpriteRenderer>();
-            _fadeCurtainRenderer.sharedMaterial = _spriteDefaultMat;
+            _fadeCurtainRenderer.sharedMaterial = wallMat;
             _fadeCurtainRenderer.sprite = _fadeSprite;
             _fadeCurtainRenderer.sortingLayerName = "ChaseBoss";
             _fadeCurtainRenderer.sortingOrder = 0;
@@ -408,6 +510,10 @@ namespace ChubbyWhale.Chase
                 return;
             }
 
+            if (_wallSplitMat != null && fx.Renderer != null)
+            {
+                fx.Renderer.sharedMaterial = _wallSplitMat;
+            }
             fx.Renderer.color = col;
             _waves.Add(new WaveLayer { fx = fx, baseColor = col });
         }
@@ -623,7 +729,14 @@ namespace ChubbyWhale.Chase
 
                 if (w > 0f && col.a > 0.002f)
                 {
-                    AddMoteQuad(px, py, px + w, py + m.size, col);
+                    if (m.streak && m.vx < -0.01f)
+                    {
+                        AddOrientedMoteQuad(px, py, w, m.size, Mathf.Atan2(m.vy, m.vx), col);
+                    }
+                    else
+                    {
+                        AddMoteQuad(px, py, px + w, py + m.size, col);
+                    }
                 }
             }
 
@@ -633,6 +746,38 @@ namespace ChubbyWhale.Chase
             _motesMesh.SetColors(_moteColors);
             _motesMesh.SetTriangles(_moteTris, 0);
             _motesMesh.RecalculateBounds();
+        }
+
+        private void AddOrientedMoteQuad(float cx, float cy, float len, float thickness, float angleRad, Color col)
+        {
+            float cos = Mathf.Cos(angleRad);
+            float sin = Mathf.Sin(angleRad);
+            Vector2 dir = new Vector2(cos, sin) * (len * 0.5f);
+            Vector2 perp = new Vector2(-sin, cos) * (thickness * 0.5f);
+            Vector2 c = new Vector2(cx, cy);
+
+            int idx = _moteVerts.Count;
+            _moteVerts.Add(c - dir - perp);
+            _moteVerts.Add(c - dir + perp);
+            _moteVerts.Add(c + dir + perp);
+            _moteVerts.Add(c + dir - perp);
+
+            _moteUvs.Add(Vector2.zero);
+            _moteUvs.Add(Vector2.up);
+            _moteUvs.Add(Vector2.one);
+            _moteUvs.Add(Vector2.right);
+
+            _moteColors.Add(col);
+            _moteColors.Add(col);
+            _moteColors.Add(col);
+            _moteColors.Add(col);
+
+            _moteTris.Add(idx);
+            _moteTris.Add(idx + 1);
+            _moteTris.Add(idx + 2);
+            _moteTris.Add(idx);
+            _moteTris.Add(idx + 2);
+            _moteTris.Add(idx + 3);
         }
 
         private void AddMoteQuad(float x0, float y0, float x1, float y1, Color col)
