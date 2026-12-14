@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>大肥鱼快跑 | WebGL 在线试玩</title>
+    <link rel="icon" type="image/png" href="TemplateData/favicon.png">
+    <link rel="stylesheet" href="TemplateData/style.css">
+  </head>
+  <body>
+    <div id="stage">
+      <div id="unity-container">
+        <canvas id="unity-canvas" width=1280 height=720 tabindex="-1"></canvas>
+        <div id="unity-loading-bar">
+          <div class="loading-title">大肥鱼快跑</div>
+          <div class="loading-sub">深海资源装载中，请稍候…</div>
+          <div id="unity-progress-bar-empty">
+            <div id="unity-progress-bar-full"></div>
+          </div>
+          <div id="loading-pct">0%</div>
+          <div class="loading-hint">操作：↑ / W 跳跃 · ↓ / S 滑铲 · Space 冲刺 · 点击画面解锁声音</div>
+        </div>
+        <div id="unity-warning"></div>
+        <button id="unity-fullscreen-button" type="button" title="全屏游戏" aria-label="全屏游戏">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <script>
+      var container = document.querySelector("#unity-container");
+      var canvas = document.querySelector("#unity-canvas");
+      var loadingBar = document.querySelector("#unity-loading-bar");
+      var progressBarFull = document.querySelector("#unity-progress-bar-full");
+      var progressPct = document.querySelector("#loading-pct");
+      var fullscreenButton = document.querySelector("#unity-fullscreen-button");
+      var warningBanner = document.querySelector("#unity-warning");
+
+      function unityShowBanner(msg, type) {
+        function updateBannerVisibility() {
+          warningBanner.style.display = warningBanner.children.length ? "block" : "none";
+        }
+        var div = document.createElement("div");
+        div.innerHTML = msg;
+        div.className = type === "error" ? "banner-error" : "banner-warn";
+        warningBanner.appendChild(div);
+        if (type !== "error") {
+          setTimeout(function () {
+            if (div.parentNode === warningBanner) {
+              warningBanner.removeChild(div);
+              updateBannerVisibility();
+            }
+          }, 5000);
+        }
+        updateBannerVisibility();
+      }
+
+      // Prevent browser viewport / iframe scrolling when playing with Arrow keys or Space.
+      window.addEventListener("keydown", function (e) {
+        var isGameKey = e.code === "ArrowUp" || e.code === "ArrowDown"
+          || e.code === "ArrowLeft" || e.code === "ArrowRight" || e.code === "Space";
+        if (!isGameKey) return;
+        var tag = document.activeElement ? document.activeElement.tagName : "";
+        if (tag !== "INPUT" && tag !== "TEXTAREA") {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      container.addEventListener("pointerdown", function () {
+        canvas.focus();
+      });
+
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/WebGL.loader.js";
+      var config = {
+        dataUrl: buildUrl + "/WebGL.data.unityweb",
+        frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb",
+        codeUrl: buildUrl + "/WebGL.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "ChubbyWhale",
+        productName: "大肥鱼快跑",
+        productVersion: "1.0",
+        showBanner: unityShowBanner,
+        autoSyncPersistentDataPath: true,
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      };
+
+      loadingBar.style.display = "flex";
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          var pct = Math.round(100 * progress);
+          progressBarFull.style.width = pct + "%";
+          progressPct.textContent = pct + "%";
+        }).then(function (unityInstance) {
+          loadingBar.style.display = "none";
+          canvas.focus();
+          fullscreenButton.onclick = function () {
+            unityInstance.SetFullscreen(1);
+            canvas.focus();
+          };
+        }).catch(function (message) {
+          unityShowBanner("加载失败：" + message, "error");
+        });
+      };
+
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>
