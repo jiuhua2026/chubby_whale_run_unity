@@ -39,7 +39,7 @@ namespace ChubbyWhale.World
             float safeGapUnits = diffConfig.MaxSafeGapUnitsFor(gameConfig, speedUnits);
             float minSpaceUnits = diffConfig.MinHazardSpacingUnitsFor(gameConfig, speedUnits);
 
-            // R1: Adjacent column level difference <= 1
+            // R1: Adjacent solid column level difference must stay <= 1 (no 2-tile vertical brick walls)
             for (int i = Mathf.Max(1, contextCols); i < cols; i++)
             {
                 if (broken && (h[i - 1] > 0 || h[i] > 0))
@@ -79,9 +79,10 @@ namespace ChubbyWhale.World
                     }
                     int hFrom = h[p0 - 1];
                     int hTo = h[bi];
-                    if (hFrom - hTo > 1)
+                    int maxChasmClimb = gameConfig != null && gameConfig.doubleJumpEnabled ? 2 : 1;
+                    if (hFrom - hTo > maxChasmClimb)
                     {
-                        result.Errors.Add($"R2 第{p0}列断崖对岸抬升>1格 ({hFrom}->{hTo})");
+                        result.Errors.Add($"R2 第{p0}列断崖对岸抬升>{maxChasmClimb}格 ({hFrom}->{hTo})");
                         continue;
                     }
                     float spanUnits = (bi - (p0 - 1)) * tile;

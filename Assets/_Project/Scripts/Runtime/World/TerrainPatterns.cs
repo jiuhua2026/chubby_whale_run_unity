@@ -7,7 +7,8 @@ namespace ChubbyWhale.World
     {
         None = 0,
         Low = 1,
-        Overhead = 2
+        Overhead = 2,
+        TallLow = 3
     }
 
     public sealed class TerrainPattern
@@ -28,14 +29,18 @@ namespace ChubbyWhale.World
     }
 
     /// <summary>
-    /// Hand-crafted terrain pattern library mirrored 1:1 from TerrainPatterns.gd.
-    /// Level convention: 0 = baseline, 1/2 = depressions, -1('a')/-2('b') = raised platforms.
+    /// Hand-crafted terrain pattern library mirrored 1:1 from TerrainPatterns.gd,
+    /// extended with elevated platforms (-3 'c' / -4 'd') and double-jump tall hazards ('H').
+    /// Level convention: 0 = baseline, 1/2 = depressions, -1('a')..-4('d') = raised platforms.
     /// </summary>
     public static class TerrainPatterns
     {
         public const int None = 0;
         public const int Low = 1;
         public const int Overhead = 2;
+        public const int TallLow = 3;
+
+        public static bool IsGroundHazard(int kind) => kind == Low || kind == TallLow;
 
         private static TerrainPattern Make(string name, int tier, string hStr, string bStr)
         {
@@ -55,6 +60,8 @@ namespace ChubbyWhale.World
                 {
                     'a' or 'A' => -1,
                     'b' or 'B' => -2,
+                    'c' or 'C' => -3,
+                    'd' or 'D' => -4,
                     _ => ch - '0'
                 };
 
@@ -62,6 +69,7 @@ namespace ChubbyWhale.World
                 {
                     '^' => Low,
                     'v' => Overhead,
+                    'H' => TallLow,
                     _ => None
                 };
             }
@@ -82,8 +90,10 @@ namespace ChubbyWhale.World
             Add("flat8", 0, "00000000", "........");
             Add("flat10", 0, "0000000000", "..........");
             Add("low1", 0, "0000000000", ".....^....");
+            Add("tall1", 0, "000000000000", "......H.....");
             Add("low2_wide", 0, "000000000000000", "..^.........^..");
-            Add("mesa_plain", 0, "000aaaaa000", "...........");
+            Add("mesa_plain", 0, "0000aaaaaa0000", "..............");
+            Add("gentle_ridge", 0, "0000aaaabbbbbaaa0000", "....................");
 
             // Tier 1
             Add("slide1", 1, "0000000000", "....vv....");
@@ -91,24 +101,28 @@ namespace ChubbyWhale.World
             Add("step_up1", 1, "0000011000", "..........");
             Add("step_down1", 1, "0110000000", "..........");
             Add("low_then_slide", 1, "000000000000000000", "..^.........vv....");
+            Add("tall_then_slide", 1, "0000000000000000000", "...H.........vv....");
             Add("valley3", 1, "000121000", ".........");
             Add("mesa_low", 1, "00000aaaaaaa0000", "........^.......");
             Add("mesa_slide", 1, "00000aaaaaaaaa0000", "........vvv.......");
-            Add("ridge_step", 1, "0000aabbbba0000", "...............");
+            Add("ridge_step", 1, "0000aaaabbbbbaaa0000", "....................");
+            Add("high_spire_ridge", 1, "0000aaaabbbbcccccbbbbaaa0000", "............................");
 
             // Tier 2
             Add("valley4_low", 2, "0001221000000", "..........^..");
             Add("trench4", 2, "00011000", "........");
             Add("mesa_and_dip", 2, "0000aaaaaaa0000001210000", ".......^................");
             Add("mound_wave", 2, "0000aabbbba00012210000", "......................");
+            Add("canyon_wave", 2, "0000aaaabbbbccccbbbbaaaa000012210000", "....................................");
             Add("low_slide_low", 2, "000000000000000000000000000", "..^.........vv..........^..");
+            Add("tall_mesa_tall", 2, "0000000000aaaaaaa0000000000", "....H..................H...");
 
             // Tier 3
             Add("valley4", 3, "0001221000", "..........");
             Add("valley_pair", 3, "0001210000121000", "........^.......");
-            Add("dense_combo", 3, "0000000000000000000000000000", "..^.........vvv..........^..");
+            Add("dense_combo", 3, "0000000000000000000000000000", "..^.........vvv..........H..");
             Add("steps_and_slide", 3, "000001100000", "..vv........");
-            Add("long_gauntlet", 3, "00000000000000000000000000", "..^.........vv.........^..");
+            Add("long_gauntlet", 3, "00000000000000000000000000", "..H.........vv.........^..");
 
             return list;
         }

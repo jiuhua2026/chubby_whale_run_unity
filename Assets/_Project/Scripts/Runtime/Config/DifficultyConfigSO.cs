@@ -85,6 +85,21 @@ namespace ChubbyWhale.Config
 
             float apex = cfg.JumpApexHeightUnits();
             float climbUnits = -stepDeltaTiles * cfg.tileSizeUnits;
+            if (stepDeltaTiles == -2 && cfg.doubleJumpEnabled)
+            {
+                float djMult = Mathf.Clamp(cfg.doubleJumpVelocityMult, 0.5f, 1.05f);
+                float apex2 = apex * (1f + djMult * djMult);
+                float fallDist2 = apex2 - climbUnits;
+                if (fallDist2 <= (2.0f / GameConfigSO.PixelsPerUnit))
+                {
+                    return 0f;
+                }
+                float tRise1 = (Mathf.Abs(cfg.jumpVelocity) / cfg.gravity) * 0.85f;
+                float tRise2 = Mathf.Abs(cfg.jumpVelocity * djMult) / cfg.gravity;
+                float tFall2 = Mathf.Sqrt(2.0f * fallDist2 / (cfg.gravity * cfg.fallGravityMult));
+                return speedUnits * (tRise1 + tRise2 + tFall2);
+            }
+
             float fallDist = apex - climbUnits;
             if (fallDist <= (2.0f / GameConfigSO.PixelsPerUnit))
             {
@@ -99,7 +114,8 @@ namespace ChubbyWhale.Config
         public float MaxSafeGapUnitsBetween(GameConfigSO cfg, float speedUnits, int hFrom, int hTo)
         {
             int stepDelta = hTo - hFrom;
-            if (stepDelta < -1)
+            int minStep = cfg != null && cfg.doubleJumpEnabled ? -2 : -1;
+            if (stepDelta < minStep)
             {
                 return 0f;
             }

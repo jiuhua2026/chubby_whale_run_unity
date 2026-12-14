@@ -30,6 +30,11 @@ namespace ChubbyWhale.World
         private const float EarthShadeHeight = 250f / GameConfigSO.PixelsPerUnit;
         private const float GroundThickUnits = 900f / GameConfigSO.PixelsPerUnit;
         private const float LowHazardHeightUnits = 64f / GameConfigSO.PixelsPerUnit;
+        private const float LowVisualScale = 1.0f;
+        private const float TallLowHazardHeightUnits = 122f / GameConfigSO.PixelsPerUnit;
+        private const float TallLowVisualScale = 1.20f;
+        private const float TallLowShipribScale = 1.12f;
+        private const float TallLowLanternScale = 1.22f;
         private const float OverheadClearanceUnits = 66f / GameConfigSO.PixelsPerUnit;
         private const float OverheadThickUnits = 240f / GameConfigSO.PixelsPerUnit;
         private const float OverheadMinTopWorldY = 20f;
@@ -195,7 +200,7 @@ namespace ChubbyWhale.World
             while (i2 < Hazards.Length)
             {
                 int kind = Hazards[i2];
-                if (kind != TerrainPatterns.Low && kind != TerrainPatterns.Overhead)
+                if (kind != TerrainPatterns.Low && kind != TerrainPatterns.TallLow && kind != TerrainPatterns.Overhead)
                 {
                     i2++;
                     continue;
@@ -212,6 +217,10 @@ namespace ChubbyWhale.World
                     if (kind == TerrainPatterns.Low)
                     {
                         AddHazardTrigger(c, "low", new Vector2((c + 0.5f) * tile, surfY + LowHazardHeightUnits * 0.5f), new Vector2(tile, LowHazardHeightUnits));
+                    }
+                    else if (kind == TerrainPatterns.TallLow)
+                    {
+                        AddHazardTrigger(c, "low", new Vector2((c + 0.5f) * tile, surfY + TallLowHazardHeightUnits * 0.5f), new Vector2(tile * 0.98f, TallLowHazardHeightUnits));
                     }
                     else
                     {
@@ -292,7 +301,8 @@ namespace ChubbyWhale.World
             float leftW = worldPos.x + c0 * tile;
             float rightW = worldPos.x + (c1 + 1) * tile;
             float surfW = worldPos.y + SurfaceYOf(c0);
-            float judgeTopW = surfW + LowHazardHeightUnits;
+            float hTop = kind == TerrainPatterns.TallLow ? TallLowHazardHeightUnits : LowHazardHeightUnits;
+            float judgeTopW = surfW + hTop;
             gate.Configure(_gameConfig, kind, judgeTopW, leftW, rightW, surfW, worldPos);
         }
 
@@ -805,14 +815,46 @@ namespace ChubbyWhale.World
 
             for (int c = 0; c < Heights.Length; c++)
             {
-                if (Hazards[c] == TerrainPatterns.Low && lows != null && lows.Length > 0)
+                int kind = Hazards[c];
+                if ((kind == TerrainPatterns.Low || kind == TerrainPatterns.TallLow) && lows != null && lows.Length > 0)
                 {
-                    Sprite sp = lows[VariantOf(StartCol + c, lows.Length)];
+                    Sprite sp;
+                    float visScale;
+                    if (kind == TerrainPatterns.TallLow)
+                    {
+                        // Indices [0, 1] are the 2 tall vertical hazards per biome (1.12x~1.22x, strictly below Black Whale Boss height)
+                        int tallCount = Mathf.Min(2, lows.Length);
+                        int tallIdx = VariantOf(StartCol + c, tallCount);
+                        sp = lows[tallIdx];
+                        visScale = TallLowVisualScale;
+                        if (sp != null && sp.name.IndexOf("shiprib", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            visScale = TallLowShipribScale;
+                        }
+                        else if (BiomeId == BiomeIds.Bioluminescent && tallIdx == 1)
+                        {
+                            visScale = TallLowLanternScale;
+                        }
+                    }
+                    else
+                    {
+                        // Indices [2, 3] are the 2 compact wide low hazards per biome (0.85x crisp low profile)
+                        if (lows.Length >= 4)
+                        {
+                            sp = lows[2 + VariantOf(StartCol + c, lows.Length - 2)];
+                        }
+                        else
+                        {
+                            sp = lows[VariantOf(StartCol + c, lows.Length)];
+                        }
+                        visScale = LowVisualScale;
+                    }
+
                     if (sp != null)
                     {
                         float xCenter = (c + 0.5f) * tile;
-                        float yCenter = SurfaceYOf(c) + sp.bounds.size.y * 0.5f;
-                        SpriteRenderer sr = PlaceCenterSprite(sp, xCenter, yCenter, "Hazards", 1, Color.white);
+                        float yCenter = SurfaceYOf(c) + sp.bounds.size.y * visScale * 0.5f;
+                        SpriteRenderer sr = PlaceCenterSprite(sp, xCenter, yCenter, "Hazards", 1, Color.white, visScale);
                         _lowHazardRenderers[c] = sr;
                     }
                 }
@@ -886,7 +928,7 @@ namespace ChubbyWhale.World
             return PlaceCenterSprite(sp, leftX + sz.x * 0.5f, topY - sz.y * 0.5f, sortingLayer, sortingOrder, tint);
         }
 
-        private SpriteRenderer PlaceCenterSprite(Sprite sp, float cx, float cy, string sortingLayer, int sortingOrder, Color tint)
+        private SpriteRenderer PlaceCenterSprite(Sprite sp, float cx, float cy, string sortingLayer, int sortingOrder, Color tint, float scale = 1f)
         {
             if (sp == null) return null;
             SpriteRenderer sr;
@@ -909,6 +951,7 @@ namespace ChubbyWhale.World
             sr.sortingOrder = sortingOrder;
             sr.color = tint;
             sr.transform.localPosition = new Vector3(cx, cy, 0f);
+            sr.transform.localScale = new Vector3(scale, scale, 1f);
             return sr;
         }
 

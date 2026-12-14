@@ -70,7 +70,7 @@ namespace ChubbyWhale.World
 
         private void Update()
         {
-            if (_armed && _kind == TerrainPatterns.Low)
+            if (_armed && TerrainPatterns.IsGroundHazard(_kind))
             {
                 TrackLowClearance();
             }
@@ -86,7 +86,7 @@ namespace ChubbyWhale.World
             _slideLeadUnits = float.PositiveInfinity;
             _enterHitSerial = _player.HitSerial;
 
-            if (_kind == TerrainPatterns.Low)
+            if (TerrainPatterns.IsGroundHazard(_kind))
             {
                 TrackLowClearance();
             }
@@ -114,7 +114,7 @@ namespace ChubbyWhale.World
             float margin = _gameConfig != null ? _gameConfig.nearMissMargin : (48f / 64f);
             float slideLeadMax = _gameConfig != null ? _gameConfig.nearMissSlideLead : (150f / 64f);
 
-            bool ok = _kind == TerrainPatterns.Low
+            bool ok = TerrainPatterns.IsGroundHazard(_kind)
                 ? (_minClearUnits <= margin)
                 : (_slideLeadUnits >= 0f && _slideLeadUnits <= slideLeadMax);
 

@@ -25,6 +25,9 @@ MonoBehaviour:
   jumpCutMult: 0.42
   coyoteTime: 0.1
   jumpBuffer: 0.12
+  doubleJumpEnabled: 1
+  doubleJumpVelocityMult: 0.8
+  doubleJumpFlipTime: 0.34
   standWidth: 0.6875
   standHeight: 1.625
   overheadClearance: 1.03125

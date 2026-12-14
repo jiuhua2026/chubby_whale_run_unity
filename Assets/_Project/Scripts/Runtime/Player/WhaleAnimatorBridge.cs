@@ -17,6 +17,9 @@ namespace ChubbyWhale.Player
         private string _currentAction = string.Empty;
         private float _frameIndex;
         private float _timeAcc;
+        private float _flipAngleDeg;
+        private Vector2 _flipSquash = Vector2.one;
+        private float _flipPivotYUnits;
 
         public float LastFps { get; private set; }
         public float LastFpsRaw { get; private set; }
@@ -60,6 +63,24 @@ namespace ChubbyWhale.Player
             if (_skin == null) return 0;
             WhaleAnimClipData clip = _skin.GetClip(action);
             return clip != null && clip.frames != null ? clip.frames.Length : 0;
+        }
+
+        public void SetFlipPose(float angleDeg, Vector2 squash, float pivotYUnits)
+        {
+            _flipAngleDeg = angleDeg;
+            _flipSquash = squash;
+            _flipPivotYUnits = pivotYUnits;
+        }
+
+        public void ClearFlipPose()
+        {
+            _flipAngleDeg = 0f;
+            _flipSquash = Vector2.one;
+            _flipPivotYUnits = 0f;
+            if (_renderer != null)
+            {
+                _renderer.transform.localEulerAngles = Vector3.zero;
+            }
         }
 
         public void Play(string action, float deltaTime, float fps, int forcedFrameIndex = -1, float fpsRaw = -1f)
@@ -124,15 +145,35 @@ namespace ChubbyWhale.Player
             }
 
             Transform t = _renderer.transform;
-            t.localScale = new Vector3(scale, scale, 1f);
 
             // Sprite pivot is centered at (w/2, h/2); anchorY is measured top-down in source JSON.
             float offsetXPx = (fr.widthPx * 0.5f - fr.anchorXPx);
             float offsetYPx = (fr.anchorYPx - fr.heightPx * 0.5f);
-            t.localPosition = new Vector3(
+            Vector2 baseLocal = new Vector2(
                 (offsetXPx * scale) / GameConfigSO.PixelsPerUnit,
-                (offsetYPx * scale) / GameConfigSO.PixelsPerUnit,
-                0f);
+                (offsetYPx * scale) / GameConfigSO.PixelsPerUnit);
+
+            bool hasFlip = Mathf.Abs(_flipAngleDeg) > 0.001f
+                || Mathf.Abs(_flipSquash.x - 1f) > 0.001f
+                || Mathf.Abs(_flipSquash.y - 1f) > 0.001f;
+
+            if (hasFlip)
+            {
+                t.localScale = new Vector3(scale * _flipSquash.x, scale * _flipSquash.y, 1f);
+                Vector2 rel = baseLocal - new Vector2(0f, _flipPivotYUnits);
+                float rad = _flipAngleDeg * Mathf.Deg2Rad;
+                float cs = Mathf.Cos(rad);
+                float sn = Mathf.Sin(rad);
+                Vector2 rotRel = new Vector2(rel.x * cs - rel.y * sn, rel.x * sn + rel.y * cs);
+                t.localPosition = new Vector3(rotRel.x, _flipPivotYUnits + rotRel.y, 0f);
+                t.localEulerAngles = new Vector3(0f, 0f, _flipAngleDeg);
+            }
+            else
+            {
+                t.localScale = new Vector3(scale, scale, 1f);
+                t.localPosition = new Vector3(baseLocal.x, baseLocal.y, 0f);
+                t.localEulerAngles = Vector3.zero;
+            }
         }
     }
 }

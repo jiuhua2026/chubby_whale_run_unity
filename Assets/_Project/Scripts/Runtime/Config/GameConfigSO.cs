@@ -39,6 +39,14 @@ namespace ChubbyWhale.Config
         public float coyoteTime = 0.10f;
         public float jumpBuffer = 0.12f;
 
+        [Header("Player Double Jump")]
+        public bool doubleJumpEnabled = true;
+        [Range(0.5f, 1.05f)]
+        [Tooltip("Second jump velocity ratio relative to primary jump (0.80 -> ~608 px/s)")]
+        public float doubleJumpVelocityMult = 0.80f;
+        [Tooltip("Duration of the 360-degree forward flip animation (0.34s golden timing)")]
+        public float doubleJumpFlipTime = 0.34f;
+
         [Header("Player Collision & Slide")]
         [Tooltip("44 px = 0.6875 u")]
         public float standWidth = 44f / PixelsPerUnit;

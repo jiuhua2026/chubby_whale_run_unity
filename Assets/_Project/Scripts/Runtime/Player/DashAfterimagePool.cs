@@ -39,6 +39,8 @@ namespace ChubbyWhale.Player
         private const float BurstSpeedMax = 350f / GameConfigSO.PixelsPerUnit;
         private const float BurstLife = 0.23f;
         private const float CompactRingLife = 0.16f;
+        private const float DoubleJumpRippleLife = 0.22f;
+        private const float DoubleJumpGhostLife = 0.18f;
 
         private const float BubbleRiseAccel = 95f / GameConfigSO.PixelsPerUnit;
         private const float DragPerSec = 3.6f;
@@ -54,7 +56,9 @@ namespace ChubbyWhale.Player
             public SpriteRenderer renderer;
             public Vector3 startPos;
             public Vector3 startScale;
+            public Quaternion startRot;
             public float initialAlpha;
+            public float lifeMax;
             public float age;
         }
 
@@ -93,6 +97,24 @@ namespace ChubbyWhale.Player
             public float age;
         }
 
+        private sealed class ActiveDoubleJumpRipple
+        {
+            public GameObject go;
+            public LineRenderer ring;
+            public Vector2 center;
+            public float age;
+        }
+
+        private sealed class ActiveDoubleJumpArc
+        {
+            public GameObject go;
+            public LineRenderer arc;
+            public float age;
+            public float duration;
+            public bool droplet1Spawned;
+            public bool droplet2Spawned;
+        }
+
         private sealed class ActivePlantDrop
         {
             public GameObject go;
@@ -110,6 +132,16 @@ namespace ChubbyWhale.Player
         private readonly List<ActivePlantDrop> _activePlantDrops = new List<ActivePlantDrop>(8);
         private readonly List<ActiveShieldRing> _activeShieldRings = new List<ActiveShieldRing>(4);
         private readonly List<ActiveCompactRing> _activeCompactRings = new List<ActiveCompactRing>(4);
+        private readonly List<ActiveDoubleJumpRipple> _activeDoubleJumpRipples = new List<ActiveDoubleJumpRipple>(4);
+        private ActiveDoubleJumpArc _activeDoubleJumpArc;
+        private readonly Gradient _doubleJumpArcGradient = new Gradient();
+        private readonly GradientColorKey[] _doubleJumpArcColorKeys =
+        {
+            new GradientColorKey(new Color(0.14f, 0.52f, 0.96f), 0f),
+            new GradientColorKey(new Color(0.34f, 0.90f, 1.00f), 0.58f),
+            new GradientColorKey(new Color(0.94f, 1.00f, 1.00f), 1f)
+        };
+        private readonly GradientAlphaKey[] _doubleJumpArcAlphaKeys = new GradientAlphaKey[4];
         private TrailRenderer _tailRibbon;
         private float _ribbonTime;
 
@@ -249,6 +281,127 @@ namespace ChubbyWhale.Player
                 if (_activeCompactRings[i].go != null) Destroy(_activeCompactRings[i].go);
             }
             _activeCompactRings.Clear();
+
+            for (int i = _activeDoubleJumpRipples.Count - 1; i >= 0; i--)
+            {
+                if (_activeDoubleJumpRipples[i].go != null) Destroy(_activeDoubleJumpRipples[i].go);
+            }
+            _activeDoubleJumpRipples.Clear();
+            CancelDoubleJumpArc();
+        }
+
+        public void SpawnDoubleJumpFx(Vector2 footWorldPos, float flipDuration = 0.34f)
+        {
+            EnsurePools();
+            const float ppu = GameConfigSO.PixelsPerUnit;
+
+            // 1) Elliptical ice-white water-kick ripple at takeoff point
+            SpawnDoubleJumpRipple(footWorldPos + new Vector2(0f, 4f / ppu));
+
+            // 2) Torso-following clockwise crescent hydro swirl synced to the 360 flip
+            StartDoubleJumpArc(Mathf.Max(flipDuration, 0.12f));
+
+            // 3) Centrifugal droplets, rising bubbles, and 2 crisp star sparkles
+            Vector2 torsoPos = footWorldPos + new Vector2(0f, 48f / ppu);
+            for (int i = 0; i < 6; i++)
+            {
+                float frac = (i + 0.5f) / 6f;
+                float ang = Mathf.Lerp(-2.55f, -0.55f, frac) + UnityEngine.Random.Range(-0.14f, 0.14f);
+                Vector2 dir = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
+                Vector2 pos = footWorldPos + new Vector2(UnityEngine.Random.Range(-14f, 14f) / ppu, UnityEngine.Random.Range(4f, 20f) / ppu);
+                float spd = UnityEngine.Random.Range(135f, 245f) / ppu;
+                float life = UnityEngine.Random.Range(0.20f, 0.30f);
+                float lenSc = UnityEngine.Random.Range(0.36f, 0.58f);
+                float thSc = UnityEngine.Random.Range(0.34f, 0.52f);
+                Color col = (i % 2 == 0) ? ColTrailHighlight : ColBurst;
+                EmitCustomParticle(
+                    _waterBladeSprite != null ? _waterBladeSprite : _pixelSquareSprite,
+                    pos, dir * spd, life, new Vector2(lenSc, thSc),
+                    col, accelY: -135f / ppu, dragPerSec: 4.2f, rotateToVel: true, shrinkEndFactor: 0.52f, useAdditive: true);
+            }
+
+            if (_glossyBubbleSprite != null)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector2 pos = torsoPos + new Vector2(UnityEngine.Random.Range(-24f, 18f) / ppu, UnityEngine.Random.Range(-28f, 12f) / ppu);
+                    Vector2 vel = new Vector2(UnityEngine.Random.Range(-95f, 35f) / ppu, UnityEngine.Random.Range(-15f, 42f) / ppu);
+                    float diamPx = UnityEngine.Random.Range(4.8f, 9.2f);
+                    EmitCustomParticle(
+                        _glossyBubbleSprite, pos, vel, UnityEngine.Random.Range(0.28f, 0.44f),
+                        new Vector2(diamPx / 24f, diamPx / 24f), new Color(1f, 1f, 1f, 0.88f),
+                        accelY: 96f / ppu, dragPerSec: 3.4f, rotateToVel: false, shrinkEndFactor: -0.08f, useAdditive: false);
+                }
+            }
+
+            if (_starSparkleSprite != null)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector2 pos = torsoPos + new Vector2(UnityEngine.Random.Range(-26f, 26f) / ppu, UnityEngine.Random.Range(-16f, 28f) / ppu);
+                    Vector2 vel = new Vector2(UnityEngine.Random.Range(-65f, 45f) / ppu, UnityEngine.Random.Range(12f, 45f) / ppu);
+                    float sc = UnityEngine.Random.Range(0.42f, 0.68f);
+                    EmitCustomParticle(
+                        _starSparkleSprite, pos, vel, UnityEngine.Random.Range(0.22f, 0.34f),
+                        new Vector2(sc, sc), ColTrailHighlight, accelY: 18f / ppu, dragPerSec: 3.4f,
+                        rotateToVel: false, shrinkEndFactor: 0.55f, useAdditive: true);
+                }
+            }
+        }
+
+        public void SpawnDoubleJumpGhost(float alpha = 0.28f)
+        {
+            EnsurePools();
+            if (_playerSprite == null || _playerSprite.sprite == null) return;
+
+            SpriteRenderer sr = _ghostPool.Get();
+            sr.sprite = _playerSprite.sprite;
+            sr.flipX = _playerSprite.flipX;
+            if (_ghostGlowMat != null)
+            {
+                sr.sharedMaterial = _ghostGlowMat;
+                Color c = GhostColorStart;
+                c.a = alpha;
+                sr.color = c;
+            }
+            else if (_ghostHdrMat != null)
+            {
+                sr.sharedMaterial = _ghostHdrMat;
+                sr.color = new Color(1f, 1f, 1f, alpha);
+            }
+            else
+            {
+                Color c = GhostTintFallback;
+                c.a = alpha;
+                sr.color = c;
+            }
+
+            Vector3 worldPos = _playerSprite.transform.position;
+            Vector3 worldScale = _playerSprite.transform.lossyScale;
+            Quaternion worldRot = _playerSprite.transform.rotation;
+            sr.transform.position = worldPos;
+            sr.transform.rotation = worldRot;
+            sr.transform.localScale = worldScale;
+
+            _activeGhosts.Add(new ActiveGhost
+            {
+                renderer = sr,
+                startPos = worldPos,
+                startScale = worldScale,
+                startRot = worldRot,
+                initialAlpha = alpha,
+                lifeMax = DoubleJumpGhostLife,
+                age = 0f
+            });
+        }
+
+        public void CancelDoubleJumpArc()
+        {
+            if (_activeDoubleJumpArc != null)
+            {
+                if (_activeDoubleJumpArc.go != null) Destroy(_activeDoubleJumpArc.go);
+                _activeDoubleJumpArc = null;
+            }
         }
 
         public void SpawnHitBurst(Vector2 worldPos)
@@ -442,6 +595,12 @@ namespace ChubbyWhale.Player
                 if (_activeCompactRings[i].go != null) Destroy(_activeCompactRings[i].go);
             }
             _activeCompactRings.Clear();
+            for (int i = _activeDoubleJumpRipples.Count - 1; i >= 0; i--)
+            {
+                if (_activeDoubleJumpRipples[i].go != null) Destroy(_activeDoubleJumpRipples[i].go);
+            }
+            _activeDoubleJumpRipples.Clear();
+            CancelDoubleJumpArc();
         }
 
         private void Update()
@@ -487,6 +646,8 @@ namespace ChubbyWhale.Player
             UpdatePlantDrops(dt);
             UpdateShieldRings(dt);
             UpdateCompactRings(dt);
+            UpdateDoubleJumpRipples(dt);
+            UpdateDoubleJumpArc(dt);
 
             for (int i = _activeFxObjects.Count - 1; i >= 0; i--)
             {
@@ -520,7 +681,9 @@ namespace ChubbyWhale.Player
             }
             Vector3 worldPos = _playerSprite.transform.position;
             Vector3 worldScale = _playerSprite.transform.lossyScale;
+            Quaternion worldRot = _playerSprite.transform.rotation;
             sr.transform.position = worldPos;
+            sr.transform.rotation = worldRot;
             sr.transform.localScale = new Vector3(worldScale.x * 1.03f, worldScale.y * 0.99f, worldScale.z);
 
             _activeGhosts.Add(new ActiveGhost
@@ -528,7 +691,9 @@ namespace ChubbyWhale.Player
                 renderer = sr,
                 startPos = worldPos,
                 startScale = worldScale,
+                startRot = worldRot,
                 initialAlpha = initAlpha,
+                lifeMax = GhostLife,
                 age = 0f
             });
         }
@@ -782,14 +947,15 @@ namespace ChubbyWhale.Player
             {
                 ActiveGhost g = _activeGhosts[i];
                 g.age += dt;
-                if (g.age >= GhostLife)
+                float lifeMax = g.lifeMax > 0.001f ? g.lifeMax : GhostLife;
+                if (g.age >= lifeMax)
                 {
                     _ghostPool.Release(g.renderer);
                     _activeGhosts.RemoveAt(i);
                     continue;
                 }
 
-                float t = g.age / GhostLife;
+                float t = g.age / lifeMax;
                 Color c;
                 if (_ghostGlowMat != null)
                 {
@@ -1014,6 +1180,182 @@ namespace ChubbyWhale.Player
             Vector2 c = item.center + new Vector2(-12f / ppu * u, 0f);
             item.ring.startWidth = item.ring.endWidth = Mathf.Lerp(3.0f, 0.8f, u) / ppu;
             SetRingVerts(item.ring, c, ry, 0.44f, Color.Lerp(new Color(0.92f, 1f, 1f, 0.88f * fade), new Color(0.32f, 0.90f, 1f, 0.88f * fade), u));
+        }
+
+        private void SpawnDoubleJumpRipple(Vector2 center)
+        {
+            Material mat = _additiveMat != null ? _additiveMat : _ringMat;
+            var go = new GameObject("DoubleJumpWaterRipple");
+            go.transform.SetParent(transform, false);
+            LineRenderer ring = CreateRingLine(go.transform, "Ripple", 2.8f / GameConfigSO.PixelsPerUnit, new Color(0.90f, 1f, 1f, 0.86f));
+            if (mat != null) ring.sharedMaterial = mat;
+            ring.sortingOrder = 1;
+
+            var item = new ActiveDoubleJumpRipple
+            {
+                go = go,
+                ring = ring,
+                center = center,
+                age = 0f
+            };
+            _activeDoubleJumpRipples.Add(item);
+            UpdateDoubleJumpRippleGeometry(item);
+        }
+
+        private void UpdateDoubleJumpRipples(float dt)
+        {
+            for (int i = _activeDoubleJumpRipples.Count - 1; i >= 0; i--)
+            {
+                ActiveDoubleJumpRipple item = _activeDoubleJumpRipples[i];
+                item.age += dt;
+                if (item.age >= DoubleJumpRippleLife)
+                {
+                    if (item.go != null) Destroy(item.go);
+                    _activeDoubleJumpRipples.RemoveAt(i);
+                    continue;
+                }
+                UpdateDoubleJumpRippleGeometry(item);
+            }
+        }
+
+        private static void UpdateDoubleJumpRippleGeometry(ActiveDoubleJumpRipple item)
+        {
+            const float ppu = GameConfigSO.PixelsPerUnit;
+            float u = Mathf.Clamp01(item.age / DoubleJumpRippleLife);
+            float ease = 1f - Mathf.Pow(1f - u, 2.3f);
+            float rx = Mathf.Lerp(16f / ppu, 54f / ppu, ease);
+            float ry = Mathf.Lerp(5f / ppu, 14f / ppu, ease);
+            float fade = Mathf.Pow(1f - u, 1.35f);
+            Vector2 c = item.center + new Vector2(-10f / ppu * u, -4f / ppu * u);
+            item.ring.startWidth = item.ring.endWidth = Mathf.Lerp(2.8f, 0.8f, u) / ppu;
+            Color col = Color.Lerp(
+                new Color(0.94f, 1f, 1f, 0.86f * fade),
+                new Color(0.32f, 0.88f, 1f, 0.86f * fade),
+                u);
+            item.ring.startColor = col;
+            item.ring.endColor = col;
+            int n = item.ring.positionCount;
+            for (int i = 0; i < n; i++)
+            {
+                float a = (Mathf.PI * 2f * i) / n;
+                item.ring.SetPosition(i, new Vector3(c.x + Mathf.Cos(a) * rx, c.y + Mathf.Sin(a) * ry, 0f));
+            }
+        }
+
+        private void StartDoubleJumpArc(float duration)
+        {
+            CancelDoubleJumpArc();
+            Material mat = _additiveMat != null ? _additiveMat : _ringMat;
+            var go = new GameObject("DoubleJumpHydroArc");
+            go.transform.SetParent(transform, false);
+            var lr = go.AddComponent<LineRenderer>();
+            lr.useWorldSpace = true;
+            lr.loop = false;
+            lr.positionCount = 24;
+            lr.numCapVertices = 2;
+            lr.sortingLayerName = "Player";
+            lr.sortingOrder = 3;
+            if (mat != null) lr.sharedMaterial = mat;
+
+            float maxW = 6.0f / GameConfigSO.PixelsPerUnit;
+            lr.widthCurve = new AnimationCurve(
+                new Keyframe(0f, 0f),
+                new Keyframe(0.55f, maxW * 0.52f),
+                new Keyframe(0.88f, maxW),
+                new Keyframe(1f, maxW * 0.28f));
+
+            _activeDoubleJumpArc = new ActiveDoubleJumpArc
+            {
+                go = go,
+                arc = lr,
+                age = 0f,
+                duration = duration
+            };
+            UpdateDoubleJumpArcGeometry(_activeDoubleJumpArc);
+        }
+
+        private void UpdateDoubleJumpArc(float dt)
+        {
+            if (_activeDoubleJumpArc == null) return;
+            _activeDoubleJumpArc.age += dt;
+            if (_activeDoubleJumpArc.age >= _activeDoubleJumpArc.duration || _playerTransform == null)
+            {
+                CancelDoubleJumpArc();
+                return;
+            }
+
+            float u = Mathf.Clamp01(_activeDoubleJumpArc.age / _activeDoubleJumpArc.duration);
+            if (!_activeDoubleJumpArc.droplet1Spawned && u >= 0.30f)
+            {
+                _activeDoubleJumpArc.droplet1Spawned = true;
+                EmitDoubleJumpCentrifugalDroplet(u);
+            }
+            if (!_activeDoubleJumpArc.droplet2Spawned && u >= 0.58f)
+            {
+                _activeDoubleJumpArc.droplet2Spawned = true;
+                EmitDoubleJumpCentrifugalDroplet(u);
+            }
+            UpdateDoubleJumpArcGeometry(_activeDoubleJumpArc);
+        }
+
+        private void EmitDoubleJumpCentrifugalDroplet(float u)
+        {
+            if (_playerTransform == null) return;
+            const float ppu = GameConfigSO.PixelsPerUnit;
+            Vector2 center = (Vector2)_playerTransform.position + new Vector2(0f, 52f / ppu);
+            float ease = 1f - Mathf.Pow(1f - u, 2.15f);
+            float headRad = (90f - 360f * ease) * Mathf.Deg2Rad;
+            Vector2 radial = new Vector2(Mathf.Cos(headRad), Mathf.Sin(headRad));
+            Vector2 tangent = new Vector2(Mathf.Sin(headRad), -Mathf.Cos(headRad)); // clockwise tangent
+            Vector2 pos = center + radial * (42f / ppu);
+            Vector2 vel = (tangent * 0.65f + radial * 0.75f) * (175f / ppu);
+            EmitCustomParticle(
+                _waterBladeSprite != null ? _waterBladeSprite : _pixelSquareSprite,
+                pos, vel, 0.22f, new Vector2(0.42f, 0.38f),
+                ColTrailHighlight, accelY: -95f / ppu, dragPerSec: 3.8f, rotateToVel: true, shrinkEndFactor: 0.50f, useAdditive: true);
+        }
+
+        private void UpdateDoubleJumpArcGeometry(ActiveDoubleJumpArc item)
+        {
+            if (item == null || item.arc == null || _playerTransform == null) return;
+            const float ppu = GameConfigSO.PixelsPerUnit;
+            float u = Mathf.Clamp01(item.age / Mathf.Max(item.duration, 0.05f));
+            float ease = 1f - Mathf.Pow(1f - u, 2.15f);
+
+            // Fade smoothly over the final 28% of the flip
+            float alphaMult = u < 0.72f ? 1f : Mathf.Clamp01(1f - (u - 0.72f) / 0.28f);
+            alphaMult *= alphaMult;
+
+            // Sweep arc span opens quickly (45 -> 185 deg) and tapers cleanly at the end
+            float spanDeg = u < 0.20f
+                ? Mathf.Lerp(45f, 185f, u / 0.20f)
+                : Mathf.Lerp(185f, 105f, Mathf.Clamp01((u - 0.65f) / 0.35f));
+
+            float headDeg = 90f - 360f * ease;
+            float tailDeg = headDeg + spanDeg; // trailing counter-clockwise behind clockwise head
+            Vector2 center = (Vector2)_playerTransform.position + new Vector2(0f, 52f / ppu);
+            float radius = Mathf.Lerp(41f, 46f, ease) / ppu;
+
+            int count = item.arc.positionCount;
+            for (int i = 0; i < count; i++)
+            {
+                float frac = count > 1 ? i / (float)(count - 1) : 1f;
+                float deg = Mathf.Lerp(tailDeg, headDeg, frac);
+                float rad = deg * Mathf.Deg2Rad;
+                item.arc.SetPosition(i, new Vector3(
+                    center.x + Mathf.Cos(rad) * radius,
+                    center.y + Mathf.Sin(rad) * radius,
+                    0f));
+            }
+
+            item.arc.widthMultiplier = Mathf.Lerp(0.35f, 1f, alphaMult);
+
+            _doubleJumpArcAlphaKeys[0] = new GradientAlphaKey(0f, 0f);
+            _doubleJumpArcAlphaKeys[1] = new GradientAlphaKey(0.68f * alphaMult, 0.60f);
+            _doubleJumpArcAlphaKeys[2] = new GradientAlphaKey(0.94f * alphaMult, 0.92f);
+            _doubleJumpArcAlphaKeys[3] = new GradientAlphaKey(0.45f * alphaMult, 1f);
+            _doubleJumpArcGradient.SetKeys(_doubleJumpArcColorKeys, _doubleJumpArcAlphaKeys);
+            item.arc.colorGradient = _doubleJumpArcGradient;
         }
 
         private void EnsureTailRibbon()
@@ -1286,6 +1628,7 @@ namespace ChubbyWhale.Player
                     actionOnRelease: sr =>
                     {
                         sr.sprite = null;
+                        sr.transform.localRotation = Quaternion.identity;
                         sr.gameObject.SetActive(false);
                     },
                     actionOnDestroy: sr =>

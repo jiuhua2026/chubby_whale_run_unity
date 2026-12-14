@@ -80,6 +80,11 @@ namespace ChubbyWhale.Player
         private float _landTimer;
         private float _preLandVy;
         private bool _fastfallUsed;
+        private int _airJumpsRemaining = 1;
+        private float _doubleJumpFlipTimer;
+        private float _doubleJumpFlipDuration = 0.34f;
+        private bool _doubleJumpGhost1Spawned;
+        private bool _doubleJumpGhost2Spawned;
         private float _prevSnappedFps = -1f;
 
         private float _nearMissLastAwardX = -1e9f;
@@ -100,6 +105,8 @@ namespace ChubbyWhale.Player
         public bool IsOnFloor => _isOnFloor;
         public bool IsSliding => State == PlayerState.Slide;
         public bool IsDashing => _dashTimer > 0f;
+        public int AirJumpsRemaining => _airJumpsRemaining;
+        public bool IsDoubleJumpFlipping => _doubleJumpFlipTimer > 0f;
         public int DashCharge { get; private set; }
         public int DashCount { get; private set; }
         public int BubbleShield { get; private set; }
@@ -170,6 +177,11 @@ namespace ChubbyWhale.Player
             _landTimer = 0f;
             _preLandVy = 0f;
             _fastfallUsed = false;
+            _airJumpsRemaining = (gameConfig == null || gameConfig.doubleJumpEnabled) ? 1 : 0;
+            _doubleJumpFlipTimer = 0f;
+            _doubleJumpFlipDuration = gameConfig != null && gameConfig.doubleJumpFlipTime > 0.05f ? gameConfig.doubleJumpFlipTime : 0.34f;
+            _doubleJumpGhost1Spawned = false;
+            _doubleJumpGhost2Spawned = false;
             _prevSnappedFps = -1f;
 
             _hitSerial = 0;
@@ -185,6 +197,7 @@ namespace ChubbyWhale.Player
             _queuedInput = default;
 
             if (dashFx != null) dashFx.ClearAll();
+            _animator?.ClearFlipPose();
             ApplySpriteModulate(Vector4.one);
             ApplyStandShape();
             UpdateShieldVisuals();
@@ -254,6 +267,7 @@ namespace ChubbyWhale.Player
 
             SpeedUnits *= (gameConfig != null ? gameConfig.hitSpeedMult : 0.40f);
             _stunTimer = gameConfig != null ? gameConfig.hitStun : 0.22f;
+            CancelDoubleJumpFlip();
             _invulnTimer = invulnDur;
             _recovering = true;
             _hitSerial++;
@@ -446,6 +460,26 @@ namespace ChubbyWhale.Player
                 _slideElapsed += dt;
             }
 
+            if (_doubleJumpFlipTimer > 0f)
+            {
+                _doubleJumpFlipTimer = Mathf.Max(0f, _doubleJumpFlipTimer - dt);
+                float u = 1f - (_doubleJumpFlipTimer / Mathf.Max(_doubleJumpFlipDuration, 0.05f));
+                if (!_doubleJumpGhost1Spawned && u >= 0.22f)
+                {
+                    _doubleJumpGhost1Spawned = true;
+                    dashFx?.SpawnDoubleJumpGhost(0.30f);
+                }
+                if (!_doubleJumpGhost2Spawned && u >= 0.56f)
+                {
+                    _doubleJumpGhost2Spawned = true;
+                    dashFx?.SpawnDoubleJumpGhost(0.24f);
+                }
+                if (_doubleJumpFlipTimer <= 0f)
+                {
+                    _animator?.ClearFlipPose();
+                }
+            }
+
             if (spriteRenderer != null)
             {
                 if (_invulnTimer > 0f)
@@ -494,6 +528,14 @@ namespace ChubbyWhale.Player
             {
                 DoJump();
             }
+            else if (input.jumpPressed
+                && !_isOnFloor
+                && _coyoteTimer <= 0f
+                && (gameConfig == null || gameConfig.doubleJumpEnabled)
+                && _airJumpsRemaining > 0)
+            {
+                DoDoubleJump();
+            }
 
             if (input.slidePressed)
             {
@@ -504,6 +546,7 @@ namespace ChubbyWhale.Player
                 else
                 {
                     _slideBufferTimer = jumpBuf;
+                    CancelDoubleJumpFlip();
                     if (gameConfig == null || gameConfig.airFastfallEnabled)
                     {
                         float boost = gameConfig != null ? gameConfig.airFastfallBoost : (900f / 64f);
@@ -531,12 +574,50 @@ namespace ChubbyWhale.Player
             _apexDistUnits = -1f;
             _landTimer = 0f;
             _fastfallUsed = false;
+            CancelDoubleJumpFlip();
             if (IsSliding)
             {
                 EndSlide();
             }
             State = PlayerState.Air;
             _audio?.PlaySfxPitched("jump", -8.0f);
+        }
+
+        private void DoDoubleJump()
+        {
+            _airJumpsRemaining = Mathf.Max(0, _airJumpsRemaining - 1);
+            float jumpVel = gameConfig != null ? gameConfig.jumpVelocity : (760f / 64f);
+            float mult = gameConfig != null ? gameConfig.doubleJumpVelocityMult : 0.80f;
+            _velocity.y = jumpVel * mult;
+            _isOnFloor = false;
+            _jumpBufferTimer = 0f;
+            _coyoteTimer = 0f;
+            _apexDistUnits = -1f;
+            _landTimer = 0f;
+            _fastfallUsed = false;
+            if (IsSliding)
+            {
+                EndSlide();
+            }
+            State = PlayerState.Air;
+
+            _doubleJumpFlipDuration = gameConfig != null && gameConfig.doubleJumpFlipTime > 0.05f
+                ? gameConfig.doubleJumpFlipTime
+                : 0.34f;
+            _doubleJumpFlipTimer = _doubleJumpFlipDuration;
+            _doubleJumpGhost1Spawned = false;
+            _doubleJumpGhost2Spawned = false;
+
+            dashFx?.SpawnDoubleJumpFx(transform.position, _doubleJumpFlipDuration);
+            _audio?.PlaySfx("jump", -6.5f, UnityEngine.Random.Range(1.22f, 1.30f));
+        }
+
+        private void CancelDoubleJumpFlip()
+        {
+            if (_doubleJumpFlipTimer <= 0f) return;
+            _doubleJumpFlipTimer = 0f;
+            _animator?.ClearFlipPose();
+            dashFx?.CancelDoubleJumpArc();
         }
 
         private void StartSlide()
@@ -557,6 +638,7 @@ namespace ChubbyWhale.Player
 
         private void StartDash()
         {
+            CancelDoubleJumpFlip();
             DashCharge = 0;
             float baseDashTime = gameConfig != null ? gameConfig.dashTime : 1.5f;
             bool supreme = _gameState != null && _gameState.ActiveRunBuff == "supreme_surge";
@@ -699,6 +781,8 @@ namespace ChubbyWhale.Player
             if (_isOnFloor)
             {
                 _coyoteTimer = gameConfig != null ? gameConfig.coyoteTime : 0.10f;
+                _airJumpsRemaining = (gameConfig == null || gameConfig.doubleJumpEnabled) ? 1 : 0;
+                CancelDoubleJumpFlip();
             }
             _strideAccumUnits += Mathf.Abs(pos.x - startX);
         }
@@ -759,6 +843,7 @@ namespace ChubbyWhale.Player
 
             if (IsSliding && _animator.HasClip("slide"))
             {
+                _animator.ClearFlipPose();
                 int n = _animator.FrameCount("slide");
                 int idx;
                 if (n >= 8)
@@ -799,6 +884,7 @@ namespace ChubbyWhale.Player
 
             if (State == PlayerState.Land && _animator.HasClip("jump"))
             {
+                _animator.ClearFlipPose();
                 int n = _animator.FrameCount("jump");
                 int landFrames = Mathf.Min(gameConfig != null ? gameConfig.jumpLandingFrames : 3, n);
                 int first = n - landFrames;
@@ -812,10 +898,45 @@ namespace ChubbyWhale.Player
             bool readyPhase = _gameState != null && _gameState.IsReadyPhase;
             if (!readyPhase && !_isOnFloor && _animator.HasClip("jump"))
             {
+                if (_doubleJumpFlipTimer > 0f)
+                {
+                    int n = _animator.FrameCount("jump");
+                    float u = Mathf.Clamp01(1f - (_doubleJumpFlipTimer / Mathf.Max(_doubleJumpFlipDuration, 0.05f)));
+                    float ease = 1f - Mathf.Pow(1f - u, 2.15f);
+                    float angleDeg = -360f * ease;
+
+                    Vector2 squash;
+                    if (u < 0.14f)
+                    {
+                        float k = u / 0.14f;
+                        squash = Vector2.Lerp(new Vector2(1.05f, 0.94f), new Vector2(0.94f, 1.07f), k);
+                    }
+                    else if (u < 0.78f)
+                    {
+                        squash = new Vector2(0.95f, 0.96f);
+                    }
+                    else
+                    {
+                        float k = (u - 0.78f) / 0.22f;
+                        squash = Vector2.Lerp(new Vector2(0.95f, 0.96f), Vector2.one, k);
+                    }
+
+                    int flipFrameIdx = u < 0.82f
+                        ? Mathf.Clamp(4, 0, n - 1)
+                        : Mathf.Clamp(2, 0, n - 1);
+
+                    _animator.SetFlipPose(angleDeg, squash, 52f / GameConfigSO.PixelsPerUnit);
+                    _animator.Play("jump", dt, 0f, flipFrameIdx);
+                    return;
+                }
+
+                _animator.ClearFlipPose();
                 int ji = ComputeJumpFrameIndex();
                 _animator.Play("jump", dt, 0f, ji);
                 return;
             }
+
+            _animator.ClearFlipPose();
 
             float readyMinSpeed = 220f / GameConfigSO.PixelsPerUnit;
             float animSpd = readyPhase ? Mathf.Max(SpeedUnits, readyMinSpeed) : SpeedUnits;

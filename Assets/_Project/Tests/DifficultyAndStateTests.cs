@@ -65,9 +65,15 @@ namespace ChubbyWhale.Tests
             float maxWallSpeed = _diffConfig.GetWallBaseSpeed(_gameConfig, 10000f);
             Assert.Less(maxWallSpeed, maxSpeed);
 
-            // Step delta < -1 (jumping up 2+ tiles) is forbidden (returns 0).
-            Assert.AreEqual(0f, _diffConfig.MaxSafeGapUnitsBetween(_gameConfig, startSpeed, 0, -2));
+            // With double jump enabled: climbing 2 tiles (0 -> -2) is allowed, climbing 3+ tiles (0 -> -3) is forbidden.
+            Assert.Greater(_diffConfig.MaxSafeGapUnitsBetween(_gameConfig, startSpeed, 0, -2), 0f);
+            Assert.AreEqual(0f, _diffConfig.MaxSafeGapUnitsBetween(_gameConfig, startSpeed, 0, -3));
             Assert.Greater(_diffConfig.MaxSafeGapUnitsBetween(_gameConfig, startSpeed, 0, -1), 0f);
+
+            // With double jump disabled: climbing 2+ tiles reverts to forbidden (returns 0).
+            _gameConfig.doubleJumpEnabled = false;
+            Assert.AreEqual(0f, _diffConfig.MaxSafeGapUnitsBetween(_gameConfig, startSpeed, 0, -2));
+            _gameConfig.doubleJumpEnabled = true;
         }
 
         [Test]

@@ -29,6 +29,8 @@ namespace ChubbyWhale.Core
         private ChaserController _chaser;
 
         private float _jumpHold;
+        private bool _wantDoubleJump;
+        private float _doubleJumpDelay;
         private float _slideUntilX = -1f;
         private bool _sliding;
 
@@ -57,6 +59,8 @@ namespace ChubbyWhale.Core
         public void Reset()
         {
             _jumpHold = 0f;
+            _wantDoubleJump = false;
+            _doubleJumpDelay = 0f;
             _slideUntilX = -1f;
             _sliding = false;
             Jumps = 0;
@@ -99,6 +103,7 @@ namespace ChubbyWhale.Core
             int startCol = Mathf.FloorToInt((px - tile * 2f) / tile);
 
             bool jumpNow = false;
+            bool needDoubleJump = false;
             float stepAheadX = float.PositiveInfinity;
             int prevLv = _terrain.LevelAtWorldX(startCol * tile);
 
@@ -136,9 +141,19 @@ namespace ChubbyWhale.Core
                     jumpNow = true;
                 }
 
-                if (lv < plv && d >= (4f / 64f) && d <= leadStepHi)
+                if (hazard == TerrainPatterns.TallLow && d >= leadLowLo * 0.9f && d <= leadLowHi * 1.25f)
                 {
                     jumpNow = true;
+                    needDoubleJump = true;
+                }
+
+                if (lv < plv && d >= (4f / 64f) && d <= leadStepHi * (plv - lv >= 2 ? 1.35f : 1f))
+                {
+                    jumpNow = true;
+                    if (plv - lv >= 2)
+                    {
+                        needDoubleJump = true;
+                    }
                 }
 
                 if (lv > plv && lv > 0 && d >= leadPitLo && d <= leadPitHi)
@@ -147,11 +162,28 @@ namespace ChubbyWhale.Core
                 }
             }
 
+            if (_player.IsOnFloor)
+            {
+                _wantDoubleJump = false;
+                _doubleJumpDelay = 0f;
+            }
+
             bool slideNow = px < _slideUntilX;
             bool triggerJump = false;
             bool releaseJump = false;
 
-            if (_jumpHold > 0f)
+            if (_wantDoubleJump && !_player.IsOnFloor && _player.AirJumpsRemaining > 0)
+            {
+                _doubleJumpDelay -= dt;
+                if (_doubleJumpDelay <= 0f)
+                {
+                    triggerJump = true;
+                    _wantDoubleJump = false;
+                    _jumpHold = JumpHoldSec;
+                    Jumps++;
+                }
+            }
+            else if (_jumpHold > 0f)
             {
                 _jumpHold -= dt;
                 if (_jumpHold <= 0f) releaseJump = true;
@@ -161,6 +193,11 @@ namespace ChubbyWhale.Core
                 triggerJump = true;
                 _jumpHold = JumpHoldSec;
                 Jumps++;
+                if (needDoubleJump && _config.doubleJumpEnabled)
+                {
+                    _wantDoubleJump = true;
+                    _doubleJumpDelay = riseTime * 0.62f;
+                }
             }
 
             bool slidePressed = slideNow && !_sliding;

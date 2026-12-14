@@ -24,10 +24,12 @@ namespace ChubbyWhale.World
         public const float FragChance = 0.35f;
         public const int OverheadMin = 2;
         public const int OverheadMax = 4;
-        public const float OverheadChance = 0.42f;
+        public const float OverheadChance = 0.38f;
+        public const float TallLowShareOfGround = 0.42f;
         public const float MoundChance = 0.36f;
-        public const float ConvexChance = 0.28f;
-        public const float BrokenShiftChance = 0.48f;
+        public const float ConvexChance = 0.30f;
+        public const float BrokenShiftChance = 0.62f;
+        public const int MinElevLevel = -3;
         public const int BandSlack = 4;
         public const int R4MarginCols = 1;
         public const int MaxCols = 80;
@@ -94,7 +96,9 @@ namespace ChubbyWhale.World
                 }
                 else
                 {
-                    kinds.Add(TerrainPatterns.Low);
+                    bool useTall = gameConfig != null && gameConfig.doubleJumpEnabled
+                        && NextFloat(rng) < TallLowShareOfGround;
+                    kinds.Add(useTall ? TerrainPatterns.TallLow : TerrainPatterns.Low);
                     spans.Add(1);
                 }
             }
@@ -106,7 +110,8 @@ namespace ChubbyWhale.World
                 kinds.RemoveRange(want, kinds.Count - want);
             }
 
-            int curLv = Mathf.Clamp(startLevel, -2, 0);
+            int minLv = gameConfig != null && gameConfig.doubleJumpEnabled ? MinElevLevel : -2;
+            int curLv = Mathf.Clamp(startLevel, minLv, 0);
             var h = new List<int>(64);
             var obsAt = new List<int>(want);
 
@@ -156,7 +161,7 @@ namespace ChubbyWhale.World
                     float moundP = crackP + MoundChance;
                     bool crack = forceCrack || (curLv == 0 && roll < crackP);
                     bool wantMound = !crack && curLv == 0 && roll < moundP;
-                    bool wantConvex = !crack && !wantMound && curLv > -2 &&
+                    bool wantConvex = !crack && !wantMound && curLv > minLv &&
                         (curLv == 0 ? roll < moundP + ConvexChance : NextFloat(rng) < ConvexChance);
 
                     if (crack)
@@ -185,25 +190,25 @@ namespace ChubbyWhale.World
                         bool moved = false;
                         if (curLv < 0 && (run >= MaxSolidRun || NextFloat(rng) < 0.44f))
                         {
-                            if (TrailingSameLevel(h, curLv) >= 3)
+                            if (TrailingSameLevel(h, curLv) >= 4)
                             {
-                                curLv++;
+                                curLv = Mathf.Min(0, curLv + 1);
                                 moved = true;
-                                int padDown = k > 0 ? Mathf.Max(3, bandBefore - bandAfter) : Mathf.Max(3, bandBefore);
+                                int padDown = k > 0 ? Mathf.Max(4, bandBefore - bandAfter) : Mathf.Max(4, bandBefore);
                                 AppendLevel(h, curLv, padDown + NextRange(rng, 0, BandSlack));
                             }
                         }
                         else if (wantConvex)
                         {
-                            int needPre = k > 0 ? 4 : Mathf.Max(4, TailClearance(tailB, 5));
+                            int needPre = k > 0 ? 5 : Mathf.Max(5, TailClearance(tailB, 5));
                             int havePre = TrailingSameLevel(h, curLv);
                             if (havePre < needPre)
                             {
                                 AppendLevel(h, curLv, needPre - havePre);
                             }
-                            curLv--;
+                            curLv = Mathf.Max(minLv, curLv - 1);
                             moved = true;
-                            int minTop = k == 0 ? Mathf.Max(3, bandBefore - 1) : 3;
+                            int minTop = k == 0 ? Mathf.Max(4, bandBefore - 1) : 4;
                             AppendLevel(h, curLv, minTop + NextRange(rng, 0, BandSlack));
                         }
 
@@ -280,8 +285,8 @@ namespace ChubbyWhale.World
             int bandBefore = Mathf.Max(1, Mathf.CeilToInt(diffConfig.MinHazardSpacingUnitsFor(gameConfig, speedUnits) / tile)) + R4MarginCols;
 
             int rhythm = RollBrokenRhythm(rng);
-            int curLv = Mathf.Clamp(startLevel, -2, 0);
-
+            int minLv = gameConfig != null && gameConfig.doubleJumpEnabled ? MinElevLevel : -2;
+            int curLv = Mathf.Clamp(startLevel, minLv, 0);
             var h = new List<int>(48);
             int head = Mathf.Max(
                 Mathf.Max(BrokenPlatformStyle(rng, rhythm), TailClearance(tailB, bandAfter)),
@@ -301,7 +306,9 @@ namespace ChubbyWhale.World
                 }
                 else
                 {
-                    obsKind = TerrainPatterns.Low;
+                    bool useTall = gameConfig != null && gameConfig.doubleJumpEnabled
+                        && NextFloat(rng) < TallLowShareOfGround;
+                    obsKind = useTall ? TerrainPatterns.TallLow : TerrainPatterns.Low;
                     obsSpan = 1;
                 }
                 obsSlot = NextRange(rng, 1, 2);
@@ -318,10 +325,12 @@ namespace ChubbyWhale.World
                 int nextLv = curLv;
                 if (NextFloat(rng) < BrokenShiftChance)
                 {
-                    Span<int> choices = stackalloc int[2];
+                    Span<int> choices = stackalloc int[4];
                     int count = 0;
-                    if (curLv > -2) choices[count++] = curLv - 1;
+                    if (curLv > minLv) choices[count++] = curLv - 1;
+                    if (gameConfig != null && gameConfig.doubleJumpEnabled && curLv - 2 >= minLv) choices[count++] = curLv - 2;
                     if (curLv < 0) choices[count++] = curLv + 1;
+                    if (gameConfig != null && gameConfig.doubleJumpEnabled && curLv + 2 <= 0) choices[count++] = curLv + 2;
                     if (count > 0) nextLv = choices[rng.Next(0, count)];
                 }
 
@@ -538,18 +547,30 @@ namespace ChubbyWhale.World
                 AppendLevel(h, 0, minPreFlat - have);
             }
 
-            if (NextFloat(rng) < 0.65f)
+            float style = NextFloat(rng);
+            if (style < 0.35f)
             {
-                AppendLevel(h, -1, NextRange(rng, 2, 3));
-                AppendLevel(h, -2, NextRange(rng, 2, 4));
-                AppendLevel(h, -1, NextRange(rng, 1, 2));
+                // Long smooth 3-step ridge: 0 -> -1 -> -2 -> -3 -> -2 -> -1 -> 0 (strictly <= 1 step per edge)
+                AppendLevel(h, -1, NextRange(rng, 3, 5));
+                AppendLevel(h, -2, NextRange(rng, 4, 6));
+                AppendLevel(h, -3, NextRange(rng, 4, 6));
+                AppendLevel(h, -2, NextRange(rng, 3, 4));
+                AppendLevel(h, -1, NextRange(rng, 3, 4));
+            }
+            else if (style < 0.72f)
+            {
+                // Broad 2-step mesa: 0 -> -1 -> -2 -> -1 -> 0
+                AppendLevel(h, -1, NextRange(rng, 4, 5));
+                AppendLevel(h, -2, NextRange(rng, 5, 7));
+                AppendLevel(h, -1, NextRange(rng, 3, 4));
             }
             else
             {
-                AppendLevel(h, -1, NextRange(rng, 3, 5));
+                // Gentle low terrace: 0 -> -1 -> 0
+                AppendLevel(h, -1, NextRange(rng, 5, 8));
             }
 
-            int tailFlat = NextRange(rng, 3, 4);
+            int tailFlat = NextRange(rng, 4, 5);
             AppendLevel(h, 0, tailFlat);
             return tailFlat;
         }

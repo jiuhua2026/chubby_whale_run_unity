@@ -118,6 +118,58 @@ namespace ChubbyWhale.Tests
         }
 
         [Test]
+        public void DoubleJump_TriggersOnceInAir_RefreshesOnLanding_AndCancelsOnFastfallOrDash()
+        {
+            float dt = 1f / 60f;
+            Assert.AreEqual(1, _player.AirJumpsRemaining);
+
+            // Primary jump
+            _player.StepPhysics(dt, new PlayerInputFrame { jumpPressed = true });
+            for (int i = 0; i < 18; i++)
+            {
+                _player.StepPhysics(dt, default);
+            }
+            Assert.IsFalse(_player.IsOnFloor);
+            Assert.AreEqual(1, _player.AirJumpsRemaining);
+
+            // Trigger midair double jump
+            _player.StepPhysics(dt, new PlayerInputFrame { jumpPressed = true });
+            Assert.AreEqual(0, _player.AirJumpsRemaining);
+            Assert.IsTrue(_player.IsDoubleJumpFlipping);
+            Assert.Greater(_player.Velocity.y, _gameConfig.jumpVelocity * 0.65f);
+
+            // Pressing jump a third time in midair must not re-trigger
+            _player.StepPhysics(dt, default);
+            float vyBeforeThird = _player.Velocity.y;
+            _player.StepPhysics(dt, new PlayerInputFrame { jumpPressed = true });
+            Assert.AreEqual(0, _player.AirJumpsRemaining);
+            Assert.LessOrEqual(_player.Velocity.y, vyBeforeThird);
+
+            // Air fastfall cancels flip immediately with zero lock
+            _player.StepPhysics(dt, new PlayerInputFrame { slidePressed = true });
+            Assert.IsFalse(_player.IsDoubleJumpFlipping);
+
+            // Land on floor -> double jump refreshes back to 1
+            for (int i = 0; i < 90; i++)
+            {
+                _player.StepPhysics(dt, default);
+                if (_player.IsOnFloor) break;
+            }
+            Assert.IsTrue(_player.IsOnFloor);
+            Assert.AreEqual(1, _player.AirJumpsRemaining);
+
+            // Dash also cancels double-jump flip immediately
+            _player.GrantFullDashCharge();
+            _player.StepPhysics(dt, new PlayerInputFrame { jumpPressed = true });
+            for (int i = 0; i < 10; i++) _player.StepPhysics(dt, default);
+            _player.StepPhysics(dt, new PlayerInputFrame { jumpPressed = true });
+            Assert.IsTrue(_player.IsDoubleJumpFlipping);
+            _player.StepPhysics(dt, new PlayerInputFrame { dashPressed = true });
+            Assert.IsTrue(_player.IsDashing);
+            Assert.IsFalse(_player.IsDoubleJumpFlipping);
+        }
+
+        [Test]
         public void NearMissDashAndHitRecovery_BehaveAsDesigned()
         {
             float dt = 1f / 60f;

@@ -176,8 +176,9 @@ namespace ChubbyWhale.Tests
                 }
                 Assert.Greater(_chaser.GapUnits, preKnockGap, "Dash hit should knock Chaser backward");
 
-                // Finish post-hit rush window
-                for (int f = 0; f < Mathf.CeilToInt(2.0f / dt); f++)
+                // Finish post-hit rush window (3rd hit triggers 2.50s P2 enrage wall-split cinematic with 3.40s chase hold)
+                float waitSec = hit == 2 ? 3.6f : 2.0f;
+                for (int f = 0; f < Mathf.CeilToInt(waitSec / dt); f++)
                 {
                     _player.StepPhysics(dt);
                     _director.StepDirector(dt);
