@@ -571,7 +571,8 @@ namespace ChubbyWhale.World
                 int lv = 0;
                 bool hasL = c0 > 0 && Heights[c0 - 1] <= 0;
                 bool hasR = c1 + 1 < n && Heights[c1 + 1] <= 0;
-                if (hasL && hasR) lv = Mathf.Min(Heights[c0 - 1], Heights[c1 + 1]);
+                // Start abyss fog from the lower of the two adjacent ledges so it never hangs as a vertical dark edge in open air
+                if (hasL && hasR) lv = Mathf.Max(Heights[c0 - 1], Heights[c1 + 1]);
                 else if (hasL) lv = Heights[c0 - 1];
                 else if (hasR) lv = Heights[c1 + 1];
 
