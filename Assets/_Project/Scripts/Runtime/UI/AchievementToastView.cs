@@ -27,6 +27,7 @@ namespace ChubbyWhale.UI
 
         private SaveService _save;
         private AudioService _audio;
+        private GameStateService _state;
         private UiSpriteCatalogSO _uiCatalog;
 
         private Canvas _canvas;
@@ -39,7 +40,7 @@ namespace ChubbyWhale.UI
         private float _stateTimer;
         private int _animPhase; // 0=idle, 1=in, 2=hold, 3=out
 
-        public void Initialize(SaveService save, AudioService audio, UiSpriteCatalogSO uiCatalog)
+        public void Initialize(SaveService save, AudioService audio, UiSpriteCatalogSO uiCatalog, GameStateService state = null)
         {
             if (_save != null)
             {
@@ -48,6 +49,7 @@ namespace ChubbyWhale.UI
 
             _save = save;
             _audio = audio;
+            _state = state;
             _uiCatalog = uiCatalog;
 
             EnsureBuilt();
@@ -71,6 +73,8 @@ namespace ChubbyWhale.UI
             _queue.Enqueue(new QueuedToast { ach = ach, artworkId = artId ?? string.Empty });
             if (!_showing)
             {
+                // In runs the result panel owns the single shared record/achievement cue.
+                if (_state != null && _state.IsMenu) _audio?.PlaySfx("record", -3f);
                 PopNext();
             }
         }
@@ -153,7 +157,6 @@ namespace ChubbyWhale.UI
             LayoutRebuilder.ForceRebuildLayoutImmediate(_cardRt);
             _cardRt.anchoredPosition = new Vector2(0f, HiddenY);
             _cardGroup.alpha = 0f;
-            _audio?.PlaySfx("dash_ready", -2.0f);
         }
 
         private void EnsureBuilt()

@@ -34,22 +34,11 @@ namespace ChubbyWhale.UI
         private TMP_Text _distLabel;
         private TMP_Text _scoreLabel;
         private TMP_Text _modeLabel;
-        private TMP_Text _coolerLabel;
+        private WhaleTailHud _tailHud;
+        public bool EndInputBlocked { get; set; }
         private TMP_Text _dropToastLabel;
         private float _dropToastTimer;
 
-        // Dash charge tube (supports 3..6 charge capacity matching Godot ChargeBar)
-        private const int MaxChargeCells = 6;
-        private readonly Image[] _chargeCells = new Image[MaxChargeCells];
-        private readonly Image[] _chargeSpecs = new Image[MaxChargeCells];
-        private RectTransform _chargeEdgeTick;
-        private RectTransform _chargeSweepRt;
-        private GameObject _chargeFullGlow;
-        private readonly Image[] _chargeFullGlowEdges = new Image[4];
-        private bool _chargeReady;
-        private GameObject _dashSpaceBadge;
-        private TMP_Text _dashSpaceText;
-        private GameObject _dashingBadge;
         private float _animTime;
 
         // Top-center Boss Warning + HP segments
@@ -65,7 +54,6 @@ namespace ChubbyWhale.UI
         private bool _warnChase;
         private bool _bossBarEnraged;
         private float _warnAnimTime;
-        private float _enrageBannerTimer;
 
         // Top-center Biome Ribbon
         private Image _biomeBox;
@@ -86,6 +74,8 @@ namespace ChubbyWhale.UI
         private GameObject _endScoreNew;
         private TMP_Text _endNote;
         private float _endPanelDelay;
+        private int _achievementsAtStart;
+        private bool _rewardPending;
         private string _pendingEndReason = string.Empty;
 
         public bool IsEndPanelVisible => _endRoot != null && _endRoot.activeSelf;
@@ -112,8 +102,9 @@ namespace ChubbyWhale.UI
 
         public void HideAll()
         {
+            EndInputBlocked = false;
+            _rewardPending = false;
             _endPanelDelay = 0f;
-            _enrageBannerTimer = 0f;
             _dropToastTimer = 0f;
             _biomeBannerTimer = 0f;
             if (_hudRoot != null) _hudRoot.SetActive(false);
@@ -161,80 +152,7 @@ namespace ChubbyWhale.UI
             _distLabel.text = $"{Mathf.RoundToInt(_gameState.DistanceUnits)} m";
             _scoreLabel.text = _gameState.Score.ToString();
 
-            int maxCharge = Mathf.Clamp(_gameState.EffectiveDashChargeMax(), 1, MaxChargeCells);
-            int curCharge = Mathf.Clamp(player.DashCharge, 0, maxCharge);
-            bool dashing = player.IsDashing;
-            bool full = curCharge >= maxCharge || dashing;
-
-            float cellW = maxCharge == 3 ? 36f : Mathf.Floor((116f - (maxCharge - 1) * 4f) / maxCharge);
-            float cellStride = maxCharge == 3 ? 40f : cellW + 4f;
-            float tickX = -1f;
-
-            for (int i = 0; i < _chargeCells.Length; i++)
-            {
-                if (_chargeCells[i] == null) continue;
-                bool activeSlot = i < maxCharge;
-                _chargeCells[i].gameObject.SetActive(activeSlot);
-                if (!activeSlot) continue;
-
-                RectTransform cRt = _chargeCells[i].rectTransform;
-                float x0 = 10f + i * cellStride;
-                cRt.anchoredPosition = new Vector2(x0, 0f);
-
-                float ratio = dashing
-                    ? Mathf.Clamp01(player.DashRatio * maxCharge - i)
-                    : (i < curCharge ? 1f : 0f);
-
-                if (ratio > 0.001f)
-                {
-                    float w = Mathf.Max(2f, Mathf.Floor((cellW * ratio) * 0.5f) * 2f);
-                    cRt.sizeDelta = new Vector2(w, 14f);
-                    _chargeCells[i].color = full
-                        ? new Color(0.22f, 0.86f, 1.00f, 1f)
-                        : new Color(0.14f, 0.58f, 0.86f, 0.98f);
-                    if (_chargeSpecs[i] != null)
-                    {
-                        _chargeSpecs[i].gameObject.SetActive(true);
-                        _chargeSpecs[i].color = full
-                            ? new Color(0.94f, 1.00f, 1.00f, 0.96f)
-                            : new Color(0.55f, 0.94f, 1.00f, 0.90f);
-                    }
-                    if (dashing && ratio < 1f)
-                    {
-                        tickX = x0 + w - 2f;
-                    }
-                }
-                else
-                {
-                    cRt.sizeDelta = new Vector2(cellW, 14f);
-                    _chargeCells[i].color = new Color(0.06f, 0.12f, 0.20f, 0.72f);
-                    if (_chargeSpecs[i] != null) _chargeSpecs[i].gameObject.SetActive(false);
-                }
-            }
-
-            if (_chargeEdgeTick != null)
-            {
-                _chargeEdgeTick.gameObject.SetActive(dashing && tickX >= 0f);
-                if (tickX >= 0f)
-                {
-                    _chargeEdgeTick.anchoredPosition = new Vector2(tickX, 0f);
-                }
-            }
-
-            bool ready = curCharge >= maxCharge && !dashing;
-            _chargeReady = ready;
-            if (_chargeFullGlow != null)
-            {
-                _chargeFullGlow.SetActive(ready);
-            }
-            if (_chargeSweepRt != null && !ready)
-            {
-                _chargeSweepRt.gameObject.SetActive(false);
-            }
-            if (_dashSpaceBadge != null) _dashSpaceBadge.SetActive(ready);
-            if (_dashingBadge != null) _dashingBadge.SetActive(dashing);
-
-            UpdateCoolerText(player);
+            _tailHud.Refresh(player, _animTime);
             UpdateBossWarning(director);
         }
 
@@ -243,11 +161,6 @@ namespace ChubbyWhale.UI
             float unscaledDt = Time.unscaledDeltaTime;
             float gameDt = Time.deltaTime;
             _animTime += unscaledDt;
-
-            if (_enrageBannerTimer > 0f && gameDt > 0f)
-            {
-                _enrageBannerTimer = Mathf.Max(0f, _enrageBannerTimer - gameDt);
-            }
 
             if (_dropToastTimer > 0f && gameDt > 0f)
             {
@@ -258,31 +171,6 @@ namespace ChubbyWhale.UI
                     c.a = Mathf.Clamp01(_dropToastTimer / 0.6f);
                     _dropToastLabel.color = c;
                     if (_dropToastTimer <= 0f) _dropToastLabel.gameObject.SetActive(false);
-                }
-            }
-
-            if (_dashSpaceBadge != null && _dashSpaceBadge.activeSelf && _dashSpaceText != null)
-            {
-                float sp = 0.5f + 0.5f * Mathf.Sin(_animTime * 5f);
-                _dashSpaceText.color = Color.Lerp(new Color(0.65f, 0.96f, 1f, 1f), Color.white, sp);
-            }
-            if (_chargeFullGlow != null && _chargeFullGlow.activeSelf)
-            {
-                float glowA = 0.30f + 0.20f * Mathf.Sin(_animTime * 5f);
-                Color glowCol = new Color(0.55f, 0.96f, 1f, glowA);
-                for (int i = 0; i < _chargeFullGlowEdges.Length; i++)
-                {
-                    if (_chargeFullGlowEdges[i] != null) _chargeFullGlowEdges[i].color = glowCol;
-                }
-            }
-            if (_chargeSweepRt != null)
-            {
-                float sweepPhase = Mathf.Repeat(_animTime, 1.65f) / 0.52f;
-                bool sweepOn = _chargeReady && sweepPhase < 1f;
-                _chargeSweepRt.gameObject.SetActive(sweepOn);
-                if (sweepOn)
-                {
-                    _chargeSweepRt.anchoredPosition = new Vector2(Mathf.Lerp(-6f, 126f, sweepPhase), 0f);
                 }
             }
 
@@ -333,11 +221,11 @@ namespace ChubbyWhale.UI
                 _endPanelDelay -= unscaledDt;
                 if (_endPanelDelay <= 0f && _endRoot != null)
                 {
-                    _endRoot.SetActive(true);
+                    ShowResultPanel();
                 }
             }
 
-            if (IsEndPanelVisible && _gameState != null && _gameState.Phase == GamePhase.Ended)
+            if (!EndInputBlocked && IsEndPanelVisible && _gameState != null && _gameState.Phase == GamePhase.Ended)
             {
                 if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.R))
                 {
@@ -369,7 +257,7 @@ namespace ChubbyWhale.UI
             _gameState.OnRunStarted += HandleRunStarted;
             _gameState.OnMenuOpened += HandleMenuOpened;
             _gameState.OnRunEnded += HandleRunEnded;
-            _gameState.OnBossEnragedStarted += HandleBossEnraged;
+            _gameState.OnPlantCollected += HandleCollected;
             _gameState.OnPlantDropped += HandlePlantDropped;
             _gameState.OnPlantPickupBlocked += HandlePlantPickupBlocked;
             _gameState.OnBiomeChanged += HandleBiomeChanged;
@@ -382,7 +270,7 @@ namespace ChubbyWhale.UI
             _gameState.OnRunStarted -= HandleRunStarted;
             _gameState.OnMenuOpened -= HandleMenuOpened;
             _gameState.OnRunEnded -= HandleRunEnded;
-            _gameState.OnBossEnragedStarted -= HandleBossEnraged;
+            _gameState.OnPlantCollected -= HandleCollected;
             _gameState.OnPlantDropped -= HandlePlantDropped;
             _gameState.OnPlantPickupBlocked -= HandlePlantPickupBlocked;
             _gameState.OnBiomeChanged -= HandleBiomeChanged;
@@ -391,14 +279,17 @@ namespace ChubbyWhale.UI
         private void HandleReadyStarted()
         {
             DeepSeaThemeFactory.ClearUiSelection();
+            _tailHud.Reset();
             HideAll();
         }
 
         private void HandleRunStarted()
         {
+            _tailHud.Reset();
+            _achievementsAtStart = _save?.UnlockedAchievementCount ?? 0;
+            _rewardPending = false;
             DeepSeaThemeFactory.ClearUiSelection();
             _endPanelDelay = 0f;
-            _enrageBannerTimer = 0f;
             _dropToastTimer = 0f;
             _biomeBannerTimer = 0f;
             if (_endRoot != null) _endRoot.SetActive(false);
@@ -412,11 +303,6 @@ namespace ChubbyWhale.UI
         private void HandleMenuOpened()
         {
             HideAll();
-        }
-
-        private void HandleBossEnraged()
-        {
-            _enrageBannerTimer = 3.2f;
         }
 
         private void HandleBiomeChanged(string biomeId, string biomeName, string subtitle, int distM)
@@ -435,8 +321,25 @@ namespace ChubbyWhale.UI
             _biomeBox.gameObject.SetActive(true);
         }
 
+        private void HandleCollected(string id, int total, int capacity)
+        {
+            _tailHud.Changed(id, false);
+            if (!string.IsNullOrEmpty(id) && _dropToastLabel != null)
+            {
+                _dropToastTimer = 0;
+                _dropToastLabel.gameObject.SetActive(false);
+            }
+        }
+
         private void HandlePlantDropped(string plantId, int _tot, int _cap)
         {
+            _tailHud.Changed(plantId, true);
+            if (plantId != "star_algae")
+            {
+                _dropToastTimer = 0;
+                _dropToastLabel.gameObject.SetActive(false);
+                return;
+            }
             if (_dropToastLabel == null) return;
             string pName = CoreCatalogs.GetPlantName(plantId);
             _dropToastLabel.text = $"有物品不小心滑落（{pName} -1）";
@@ -463,7 +366,6 @@ namespace ChubbyWhale.UI
         {
             _pendingEndReason = reason;
             if (_warnBox != null) _warnBox.gameObject.SetActive(false);
-            _enrageBannerTimer = 0f;
             _dropToastTimer = 0f;
             if (_dropToastLabel != null) _dropToastLabel.gameObject.SetActive(false);
 
@@ -484,9 +386,14 @@ namespace ChubbyWhale.UI
                     badge = _uiCatalog != null ? _uiCatalog.badgeBite : badge;
                     break;
                 case "caught_by_wall":
-                    titleStr = "深渊水压吞没了你";
+                    titleStr = _gameState.BossEnraged ? "蚀渊狂潮吞没了你" : "深渊水压吞没了你";
                     titleCol = DeepSeaThemeFactory.ColTitleJade;
                     badge = _uiCatalog != null ? _uiCatalog.badgeWall : badge;
+                    break;
+                case "caught_by_lava":
+                    titleStr = "被熔岩吞没了";
+                    titleCol = DeepSeaThemeFactory.ColTextDanger;
+                    badge = _uiCatalog != null ? _uiCatalog.badgeChasm : badge;
                     break;
                 case "fell_into_chasm":
                     titleStr = "坠入了无底深渊";
@@ -506,6 +413,8 @@ namespace ChubbyWhale.UI
             if (_gameState != null && _gameState.IsSavableMode && _save != null)
             {
                 (bool newDist, bool newScore) = _save.UpdateRecords(distM, score);
+                // SaveService processes run-end achievements before HudView receives this event.
+                _rewardPending = newDist || newScore || _save.UnlockedAchievementCount > _achievementsAtStart;
                 _endDistBest.text = $"最佳 {_save.Settings.bestDistanceM} m";
                 _endScoreBest.text = $"最佳 {_save.Settings.bestScore}";
                 _endDistBest.gameObject.SetActive(true);
@@ -559,56 +468,16 @@ namespace ChubbyWhale.UI
             _endPanelDelay = reason == "caught_by_chaser" ? 0.45f : 0f;
             if (_endPanelDelay <= 0f && _endRoot != null)
             {
-                _endRoot.SetActive(true);
+                ShowResultPanel();
             }
         }
 
-        private void UpdateCoolerText(PlayerController player)
+        private void ShowResultPanel()
         {
-            if (_coolerLabel == null || _gameState == null) return;
-            _coolerLabel.gameObject.SetActive(!_gameState.IsSandbox);
-            if (_gameState.IsSandbox) return;
-
-            int pt = _gameState.TotalPlants();
-            int bt = _gameState.BasicPlantsCount();
-            int starN = _gameState.GetPlantCount("star_algae");
-            string shieldTag = player.BubbleShield > 0 ? $"   护盾×{player.BubbleShield}" : string.Empty;
-
-            string buffTag = string.Empty;
-            if (!string.IsNullOrEmpty(_gameState.ActiveRunBuff))
-            {
-                for (int i = 0; i < CoreCatalogs.Dishes.Count; i++)
-                {
-                    if (CoreCatalogs.Dishes[i].BuffId == _gameState.ActiveRunBuff)
-                    {
-                        buffTag = $"   套餐:{CoreCatalogs.Dishes[i].BuffName}";
-                        break;
-                    }
-                }
-            }
-
-            string starPart = string.Empty;
-            if (_gameState.StarCap > 0 || starN > 0)
-            {
-                starPart = $" · 星光藻 {starN}/{_gameState.StarCap}";
-            }
-            else if (_gameState.IsHardMode)
-            {
-                starPart = " · 星光藻(未解锁)";
-            }
-
-            if (pt > 0)
-            {
-                _coolerLabel.text = $"鲸尾兜 {bt}/{_gameState.BasicCap}（海带{_gameState.GetPlantCount("kelp")} 紫菜{_gameState.GetPlantCount("nori")} 海藻{_gameState.GetPlantCount("seaweed")}）{starPart}{shieldTag}{buffTag}";
-            }
-            else
-            {
-                _coolerLabel.text = $"鲸尾兜 0/{_gameState.BasicCap}{starPart}{shieldTag}{buffTag}";
-            }
-
-            _coolerLabel.color = bt >= _gameState.BasicCap
-                ? new Color(1.0f, 0.86f, 0.45f, 1f)
-                : new Color(0.64f, 0.92f, 0.80f, 1f);
+            _endRoot.SetActive(true);
+            if (!_rewardPending) return;
+            _rewardPending = false;
+            _audio?.PlaySfx("record", -3f);
         }
 
         private void UpdateBossWarning(ChaseDirector director)
@@ -623,9 +492,11 @@ namespace ChubbyWhale.UI
                 return;
             }
 
-            if (_enrageBannerTimer > 0f)
+            if (director.EnrageTime >= 0f)
             {
-                SetWarnPanel(true, true, "黑鲸娘锁血狂暴！深渊水压已散去！", 0, true, true);
+                string warning = EnrageTimeline.Warning(director.EnrageTime);
+                if (warning == null) _warnBox.gameObject.SetActive(false);
+                else SetWarnPanel(true, true, warning, 0, true, false);
                 return;
             }
 
@@ -644,8 +515,15 @@ namespace ChubbyWhale.UI
 
             if (_gameState.BossEnraged)
             {
-                int cd2 = Mathf.Max(1, Mathf.CeilToInt(director.CountdownSeconds));
-                SetWarnPanel(false, true, $"锁血狂暴 · {cd2} 秒后下波突袭", 0, true, true);
+                if (director.WaveDeferred)
+                {
+                    SetWarnPanel(false, true, "锁血狂暴 · 暂缓突袭", 0, true, true);
+                }
+                else
+                {
+                    int cd2 = Mathf.Max(1, Mathf.CeilToInt(director.CountdownSeconds));
+                    SetWarnPanel(false, true, $"锁血狂暴 · {cd2} 秒后下波突袭", 0, true, true);
+                }
                 _warnLabel.color = DeepSeaThemeFactory.ColTextDanger;
                 return;
             }
@@ -653,8 +531,15 @@ namespace ChubbyWhale.UI
             float cd = director.CountdownSeconds;
             if (cd <= 5.0f)
             {
-                int secs = Mathf.Max(1, Mathf.CeilToInt(cd));
-                SetWarnPanel(false, false, $"黑鲸娘将在 {secs} 秒后袭来", _gameState.BossHp, false, false);
+                if (director.WaveDeferred)
+                {
+                    SetWarnPanel(false, false, "前方险境 · 黑鲸娘暂缓追击", _gameState.BossHp, false, false);
+                }
+                else
+                {
+                    int secs = Mathf.Max(1, Mathf.CeilToInt(cd));
+                    SetWarnPanel(false, false, $"黑鲸娘将在 {secs} 秒后袭来", _gameState.BossHp, false, false);
+                }
                 _warnLabel.color = DeepSeaThemeFactory.ColAccentGold;
                 return;
             }
@@ -744,19 +629,8 @@ namespace ChubbyWhale.UI
             rt.anchoredPosition = new Vector2(20f, -14f);
             rt.sizeDelta = new Vector2(560f, 150f);
 
-            var vlg = _hudRoot.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 6f;
-            vlg.childControlWidth = true;
-            vlg.childControlHeight = true;
-            vlg.childForceExpandWidth = false;
-            vlg.childForceExpandHeight = false;
-
-            // Row 1: "距离 0 m" + "得分 0" (exact Godot HUD.gd pairing)
             GameObject r1 = DeepSeaThemeFactory.CreateUiObject("RowMetrics", _hudRoot.transform);
-            var r1Le = r1.AddComponent<LayoutElement>();
-            r1Le.minHeight = 32f;
-            r1Le.preferredHeight = 32f;
-            r1Le.flexibleHeight = 0f;
+            WhaleTailHud.Place((RectTransform)r1.transform, 55, 0, 330, 30);
             var h1 = r1.AddComponent<HorizontalLayoutGroup>();
             h1.spacing = 22f;
             h1.childAlignment = TextAnchor.MiddleLeft;
@@ -810,148 +684,12 @@ namespace ChubbyWhale.UI
             modeRt.anchoredPosition = new Vector2(-22f, -16f);
             modeRt.sizeDelta = new Vector2(180f, 26f);
 
-            // Row 2: Dash charge tube
-            GameObject r2 = DeepSeaThemeFactory.CreateUiObject("RowDash", _hudRoot.transform);
-            var r2Le = r2.AddComponent<LayoutElement>();
-            r2Le.minHeight = 28f;
-            r2Le.preferredHeight = 28f;
-            r2Le.flexibleHeight = 0f;
-            var h2 = r2.AddComponent<HorizontalLayoutGroup>();
-            h2.spacing = 8f;
-            h2.childAlignment = TextAnchor.MiddleLeft;
-            h2.childControlWidth = true;
-            h2.childControlHeight = true;
-            h2.childForceExpandWidth = false;
-            h2.childForceExpandHeight = false;
-
-            GameObject tubeGo = DeepSeaThemeFactory.CreateUiObject("ChargeTube", r2.transform);
-            tubeGo.AddComponent<LayoutElement>().preferredWidth = 136f;
-            tubeGo.GetComponent<LayoutElement>().preferredHeight = 26f;
-            var tubeBg = tubeGo.AddComponent<Image>();
-            tubeBg.sprite = _uiCatalog != null ? _uiCatalog.dashTubeBase : DeepSeaThemeFactory.WhitePixelSprite;
-            tubeBg.color = _uiCatalog != null && _uiCatalog.dashTubeBase != null ? Color.white : new Color(0.05f, 0.10f, 0.16f, 0.9f);
-            tubeBg.raycastTarget = false;
-
-            for (int i = 0; i < MaxChargeCells; i++)
-            {
-                GameObject cGo = DeepSeaThemeFactory.CreateUiObject($"Cell_{i}", tubeGo.transform);
-                var cRt = cGo.GetComponent<RectTransform>();
-                cRt.anchorMin = new Vector2(0f, 0.5f);
-                cRt.anchorMax = new Vector2(0f, 0.5f);
-                cRt.pivot = new Vector2(0f, 0.5f);
-                cRt.anchoredPosition = new Vector2(10f + i * 40f, 0f);
-                cRt.sizeDelta = new Vector2(36f, 14f);
-                var cImg = cGo.AddComponent<Image>();
-                cImg.sprite = DeepSeaThemeFactory.WhitePixelSprite;
-                cImg.raycastTarget = false;
-                _chargeCells[i] = cImg;
-
-                // Top specular pixel band mirroring Godot ChargeBar LCD highlight
-                GameObject specGo = DeepSeaThemeFactory.CreateUiObject("Spec", cGo.transform);
-                var specRt = specGo.GetComponent<RectTransform>();
-                specRt.anchorMin = new Vector2(0f, 1f);
-                specRt.anchorMax = new Vector2(1f, 1f);
-                specRt.pivot = new Vector2(0.5f, 1f);
-                specRt.anchoredPosition = Vector2.zero;
-                specRt.sizeDelta = new Vector2(0f, 3f);
-                var specImg = specGo.AddComponent<Image>();
-                specImg.sprite = DeepSeaThemeFactory.WhitePixelSprite;
-                specImg.color = new Color(0.94f, 1f, 1f, 0.9f);
-                specImg.raycastTarget = false;
-                _chargeSpecs[i] = specImg;
-            }
-
-            GameObject tickGo = DeepSeaThemeFactory.CreateUiObject("DrainEdgeTick", tubeGo.transform);
-            _chargeEdgeTick = tickGo.GetComponent<RectTransform>();
-            _chargeEdgeTick.anchorMin = new Vector2(0f, 0.5f);
-            _chargeEdgeTick.anchorMax = new Vector2(0f, 0.5f);
-            _chargeEdgeTick.pivot = new Vector2(0f, 0.5f);
-            _chargeEdgeTick.sizeDelta = new Vector2(2f, 14f);
-            var tickImg = tickGo.AddComponent<Image>();
-            tickImg.sprite = DeepSeaThemeFactory.WhitePixelSprite;
-            tickImg.color = new Color(1f, 1f, 1f, 0.96f);
-            tickImg.raycastTarget = false;
-            tickGo.SetActive(false);
-
-            // Slanted cyan-white specular sweep across cells when charge is full (mirrors Godot ChargeBar sweep)
-            RectTransform sweepMaskRt = DeepSeaThemeFactory.CreateFullRect("SweepMask", tubeGo.transform);
-            sweepMaskRt.offsetMin = new Vector2(10f, 6f);
-            sweepMaskRt.offsetMax = new Vector2(-10f, -6f);
-            sweepMaskRt.gameObject.AddComponent<RectMask2D>();
-            GameObject sweepGo = DeepSeaThemeFactory.CreateUiObject("SweepBar", sweepMaskRt);
-            _chargeSweepRt = sweepGo.GetComponent<RectTransform>();
-            _chargeSweepRt.anchorMin = new Vector2(0f, 0.5f);
-            _chargeSweepRt.anchorMax = new Vector2(0f, 0.5f);
-            _chargeSweepRt.pivot = new Vector2(0.5f, 0.5f);
-            _chargeSweepRt.sizeDelta = new Vector2(8f, 22f);
-            _chargeSweepRt.localEulerAngles = new Vector3(0f, 0f, -22f);
-            var sweepImg = sweepGo.AddComponent<Image>();
-            sweepImg.sprite = DeepSeaThemeFactory.WhitePixelSprite;
-            sweepImg.color = new Color(1f, 1f, 1f, 0.58f);
-            sweepImg.raycastTarget = false;
-            sweepGo.SetActive(false);
-
-            if (_uiCatalog != null && _uiCatalog.dashTubeOverlay != null)
-            {
-                var ovGo = DeepSeaThemeFactory.CreateFullRect("Overlay", tubeGo.transform);
-                var ovImg = ovGo.gameObject.AddComponent<Image>();
-                ovImg.sprite = _uiCatalog.dashTubeOverlay;
-                ovImg.raycastTarget = false;
-            }
-
-            GameObject glowGo = DeepSeaThemeFactory.CreateUiObject("FullGlow", tubeGo.transform);
-            var glowRt = glowGo.GetComponent<RectTransform>();
-            glowRt.anchorMin = Vector2.zero;
-            glowRt.anchorMax = Vector2.one;
-            glowRt.offsetMin = new Vector2(8f, 4f);
-            glowRt.offsetMax = new Vector2(-8f, -4f);
-            _chargeFullGlow = glowGo;
-            _chargeFullGlowEdges[0] = CreateBorderEdge("Top", glowRt, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -2f), Vector2.zero);
-            _chargeFullGlowEdges[1] = CreateBorderEdge("Bottom", glowRt, Vector2.zero, new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 2f));
-            _chargeFullGlowEdges[2] = CreateBorderEdge("Left", glowRt, Vector2.zero, new Vector2(0f, 1f), Vector2.zero, new Vector2(2f, 0f));
-            _chargeFullGlowEdges[3] = CreateBorderEdge("Right", glowRt, new Vector2(1f, 0f), Vector2.one, new Vector2(-2f, 0f), Vector2.zero);
-            glowGo.SetActive(false);
-
-            RectTransform spCap = DeepSeaThemeFactory.CreateKeycap("SpaceReady", r2.transform, _uiCatalog, "SPACE", true, 12);
-            _dashSpaceBadge = spCap.gameObject;
-            _dashSpaceText = spCap.GetComponentInChildren<TMP_Text>();
-            _dashSpaceBadge.SetActive(false);
-
-            TMP_Text dashingLbl = DeepSeaThemeFactory.CreateLabel("DashingTag", r2.transform, _uiCatalog, "冲刺中!", 14, DeepSeaThemeFactory.ColTitleJade, TextAlignmentOptions.Left, false, false);
-            dashingLbl.overflowMode = TextOverflowModes.Overflow;
-            DeepSeaThemeFactory.ApplyCrispOutline(dashingLbl);
-            dashingLbl.gameObject.AddComponent<LayoutElement>().preferredWidth = 76f;
-            dashingLbl.GetComponent<LayoutElement>().preferredHeight = 24f;
-            _dashingBadge = dashingLbl.gameObject;
-            _dashingBadge.SetActive(false);
-
-            // Row 3: Whale tail bag cooler
-            _coolerLabel = DeepSeaThemeFactory.CreateLabel("Cooler", _hudRoot.transform, _uiCatalog, "鲸尾兜 0/3", 14, new Color(0.64f, 0.92f, 0.80f, 1f), TextAlignmentOptions.Left, false, false);
-            _coolerLabel.overflowMode = TextOverflowModes.Overflow;
-            DeepSeaThemeFactory.ApplyCrispOutline(_coolerLabel);
-            _coolerLabel.gameObject.AddComponent<LayoutElement>().preferredHeight = 22f;
-
-            // Row 4: Drop / blocked toast
+            _tailHud = new WhaleTailHud(_hudRoot.transform, _uiCatalog, _gameState);
             _dropToastLabel = DeepSeaThemeFactory.CreateLabel("DropToast", _hudRoot.transform, _uiCatalog, string.Empty, 14, Color.white, TextAlignmentOptions.Left, false, false);
             _dropToastLabel.overflowMode = TextOverflowModes.Overflow;
             DeepSeaThemeFactory.ApplyCrispOutline(_dropToastLabel);
-            _dropToastLabel.gameObject.AddComponent<LayoutElement>().preferredHeight = 22f;
+            WhaleTailHud.Place(_dropToastLabel.rectTransform, 58, 124, 440, 22);
             _dropToastLabel.gameObject.SetActive(false);
-        }
-
-        private static Image CreateBorderEdge(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
-        {
-            var go = DeepSeaThemeFactory.CreateUiObject(name, parent);
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.offsetMin = offsetMin;
-            rt.offsetMax = offsetMax;
-            var img = go.AddComponent<Image>();
-            img.sprite = DeepSeaThemeFactory.WhitePixelSprite;
-            img.color = new Color(0.55f, 0.96f, 1f, 0.4f);
-            img.raycastTarget = false;
-            return img;
         }
 
         private void BuildTopCenterBanners()

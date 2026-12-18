@@ -39,6 +39,8 @@ namespace ChubbyWhale.UI
         private readonly TMP_Text[] _optionLabels = new TMP_Text[Options.Length];
 
         private GameObject _modePicker;
+        private ShopView _pickerShop;
+        private int _pickerOpenedFrame = -1;
         private readonly Image[] _modeCards = new Image[2];
         private readonly TMP_Text[] _modeTitles = new TMP_Text[2];
         private TMP_Text _modeBuffLabel;
@@ -117,7 +119,7 @@ namespace ChubbyWhale.UI
             _rootGroup.alpha = 1f;
             if (_uiColGroup != null) _uiColGroup.alpha = 1f;
             _selected = 0;
-            if (_modePicker != null) _modePicker.SetActive(false);
+            if (IsModePickerOpen) CloseModePicker();
             gameObject.SetActive(true);
             _canvas.enabled = true;
             RefreshOptions();
@@ -129,14 +131,14 @@ namespace ChubbyWhale.UI
             if (!gameObject.activeSelf) return;
             _fadingOut = true;
             _fadeTimer = 0f;
-            if (_modePicker != null) _modePicker.SetActive(false);
+            if (IsModePickerOpen) CloseModePicker();
         }
 
         public void HideImmediate()
         {
             _fadingOut = false;
             _rootGroup.alpha = 1f;
-            if (_modePicker != null) _modePicker.SetActive(false);
+            if (IsModePickerOpen) CloseModePicker();
             gameObject.SetActive(false);
         }
 
@@ -162,16 +164,17 @@ namespace ChubbyWhale.UI
                 return;
             }
 
-            if (_gameState == null || !_gameState.IsMenu || _introBlocking || _childModalOpen)
+            if (_gameState == null || !_gameState.IsMenu || _introBlocking || (_childModalOpen && _pickerShop == null))
             {
                 return;
             }
 
             if (IsModePickerOpen)
             {
+                if (_pickerOpenedFrame == Time.frameCount) return;
                 if (Input.GetKeyDown(KeyCode.Escape))
                 {
-                    _modePicker.SetActive(false);
+                    CloseModePicker();
                     _audio?.PlaySfx("ui_move", -2.0f);
                 }
                 else if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W)
@@ -259,8 +262,17 @@ namespace ChubbyWhale.UI
             }
         }
 
-        private void OpenModePicker()
+        public void OpenModePicker(ShopView shop = null)
         {
+            if (IsModePickerOpen) return;
+            _pickerOpenedFrame = Time.frameCount;
+            _pickerShop = shop;
+            if (shop != null)
+            {
+                shop.SetChoosingMode(true);
+                // Keep the current station or meal panel underneath the shared picker.
+                _modePicker.transform.SetParent(shop.transform, false);
+            }
             ClearUiSelection();
             _modeSel = 0;
             _modePicker.SetActive(true);
@@ -270,10 +282,20 @@ namespace ChubbyWhale.UI
             _audio?.PlaySfx("ui_move", -2.0f);
         }
 
-        private void LaunchMode(int mi)
+        private void CloseModePicker()
         {
             ClearUiSelection();
             _modePicker.SetActive(false);
+            if (_pickerShop == null) return;
+            _modePicker.transform.SetParent(transform, false);
+            _pickerShop.SetChoosingMode(false);
+            _pickerShop = null;
+        }
+
+        private void LaunchMode(int mi)
+        {
+            if (!IsModePickerOpen) return;
+            CloseModePicker();
             GameMode target = mi == 0 ? GameMode.Normal : GameMode.Hard;
             _audio?.PlaySfx("ui_confirm", 0f);
             OnModeChosen?.Invoke(target);
@@ -424,7 +446,7 @@ namespace ChubbyWhale.UI
             var dimBtn = dim.gameObject.AddComponent<Button>();
             dimBtn.transition = Selectable.Transition.None;
             dimBtn.navigation = new Navigation { mode = Navigation.Mode.None };
-            dimBtn.onClick.AddListener(() => _modePicker.SetActive(false));
+            dimBtn.onClick.AddListener(CloseModePicker);
 
             Image card = DeepSeaThemeFactory.CreateSlicedPanel("Card", _modePicker.transform, _uiCatalog != null ? _uiCatalog.panelFrame : null, Color.white, true);
             RectTransform cr = card.rectTransform;
@@ -447,14 +469,14 @@ namespace ChubbyWhale.UI
 
             GameObject hdr = DeepSeaThemeFactory.CreateUiObject("Header", card.transform);
             hdr.AddComponent<LayoutElement>().preferredHeight = 32f;
-            TMP_Text ttl = DeepSeaThemeFactory.CreateLabel("Title", hdr.transform, _uiCatalog, "选择出航海域", 24, DeepSeaThemeFactory.ColTitleJade, TextAlignmentOptions.Center, true);
+            TMP_Text ttl = DeepSeaThemeFactory.CreateLabel("Title", hdr.transform, _uiCatalog, "选择出航难度", 24, DeepSeaThemeFactory.ColTitleJade, TextAlignmentOptions.Center, true);
             RectTransform trt = ttl.rectTransform;
             trt.anchorMin = Vector2.zero;
             trt.anchorMax = Vector2.one;
             trt.offsetMin = Vector2.zero;
             trt.offsetMax = Vector2.zero;
 
-            Button closeBtn = DeepSeaThemeFactory.CreatePixelButton("BtnClose", hdr.transform, _uiCatalog, "×", "slate", 15, () => _modePicker.SetActive(false), _audio);
+            Button closeBtn = DeepSeaThemeFactory.CreatePixelButton("BtnClose", hdr.transform, _uiCatalog, "×", "slate", 15, CloseModePicker, _audio);
             RectTransform crt = closeBtn.GetComponent<RectTransform>();
             crt.anchorMin = new Vector2(1f, 0.5f);
             crt.anchorMax = new Vector2(1f, 0.5f);
@@ -489,7 +511,7 @@ namespace ChubbyWhale.UI
                 "+20% 得分", DeepSeaThemeFactory.ColAccentGold);
 
             var footer = DeepSeaThemeFactory.CreateKeycapFooter("Footer", card.transform, _uiCatalog,
-                ("↑↓", "选海域", false),
+                ("↑↓", "选难度", false),
                 ("1 / 2", "直选", true),
                 ("Enter", "出航", false),
                 ("ESC", "返回", false));

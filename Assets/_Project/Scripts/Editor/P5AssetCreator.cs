@@ -165,6 +165,7 @@ namespace ChubbyWhale.Editor
             cat.keycapFrame = LoadSprite("Assets/_Project/Art/ui/keycap_frame.png");
             cat.keycapCyanFrame = LoadSprite("Assets/_Project/Art/ui/keycap_cyan_frame.png");
 
+            cat.whaleHud = LoadSprite("Assets/_Project/Art/ui/whale_hud.png");
             cat.dashTubeBase = LoadSprite("Assets/_Project/Art/ui/dash_tube_base.png");
             cat.dashTubeOverlay = LoadSprite("Assets/_Project/Art/ui/dash_tube_overlay.png");
             cat.iconWarnAmber = LoadSprite("Assets/_Project/Art/ui/icon_warn_amber.png");

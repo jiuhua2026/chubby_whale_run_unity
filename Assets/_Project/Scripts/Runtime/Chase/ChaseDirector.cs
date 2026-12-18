@@ -9,6 +9,23 @@ using UnityEngine;
 
 namespace ChubbyWhale.Chase
 {
+    public static class EnrageTimeline
+    {
+        public const float Swallow = 1.10f;
+        public const float Split = 2.10f;
+        public const float Clear = 4f;
+        public const float Release = 4.50f;
+        public const float Form = 5.20f;
+        public const float Duration = 6.50f;
+
+        public static string Warning(float t)
+        {
+            if (t < 0 || t >= Duration) return null;
+            if (t < Split) return "黑鲸娘狂暴觉醒！";
+            return t < Release ? null : "蚀渊狂潮正在逼近！";
+        }
+    }
+
     /// <summary>
     /// Orchestrates normal DeathWall pursuit vs high-tension P1 Chaser waves,
     /// Hard-mode 3-HP dash combat, P2 alternating barrage + enraged chases,
@@ -50,7 +67,10 @@ namespace ChubbyWhale.Chase
         private float _lastPx;
         private float _stallT;
 
+        public bool WaveDeferred => !_inChase && !_inBarrage && _terrain != null && _player != null
+            && _terrain.BlocksWave(_player.transform.position.x);
         public bool InChase => _inChase;
+        public float EnrageTime => _wall != null && _wall.IsRetreating ? _wall.TransitionTime : -1f;
         public bool InBarrage => _inBarrage;
         public bool IsPostHitRush => _postHitRush;
         public float CountdownSeconds => Mathf.Max(0f, _waveTimer);
@@ -171,7 +191,16 @@ namespace ChubbyWhale.Chase
 
             if (!_inChase)
             {
-                _waveTimer -= dt * (_stallT >= 1.5f ? 3.5f : 1.0f);
+                // Pause countdown while a volcano is active/upcoming; if already inside the 5s warning window,
+                // restore the full 5s warning so recovery never jumps straight to an instant chase.
+                if (WaveDeferred)
+                {
+                    if (_waveTimer < 5.0f) _waveTimer = 5.0f;
+                }
+                else
+                {
+                    _waveTimer -= dt * (_stallT >= 1.5f ? 3.5f : 1.0f);
+                }
                 if (_waveTimer <= 0f)
                 {
                     if (_gameState.BossEnraged && _p2NextIsBarrage && _stallT < 1.5f)
@@ -201,7 +230,8 @@ namespace ChubbyWhale.Chase
 
         public void ForceTriggerChase()
         {
-            if (_gameState == null || !_gameState.IsRunning || _player == null || !AllowBossWaves)
+            if (EnrageTime >= 0 || _gameState == null || !_gameState.IsRunning || _player == null || !AllowBossWaves
+                || (_terrain != null && _terrain.BlocksWave(_player.transform.position.x)))
             {
                 return;
             }
@@ -221,7 +251,8 @@ namespace ChubbyWhale.Chase
 
         public void ForceTriggerBarrage()
         {
-            if (_gameState == null || !_gameState.IsRunning || _player == null || !AllowBossWaves)
+            if (EnrageTime >= 0 || _gameState == null || !_gameState.IsRunning || _player == null || !AllowBossWaves
+                || (_terrain != null && _terrain.BlocksWave(_player.transform.position.x)))
             {
                 return;
             }
@@ -278,11 +309,12 @@ namespace ChubbyWhale.Chase
 
             if (enragedNow)
             {
-                // Extend chase window so the 2.50s enrage transformation cinematic plays fully + ~0.9s post-reveal rush
-                _chaseTimer = Mathf.Max(_chaseTimer, 3.40f);
+                _chaseTimer = EnrageTimeline.Duration + 0.90f;
+                _terrain?.EnterBarrageRunway(_player.transform.position.x);
                 _wall?.RetreatForBoss();
                 _chaser.PlayEnrageBurst();
-                _audio?.PlaySfx("chase_warning", 3.5f, 0.75f);
+                _audio?.BeginEnrageMusic();
+                _audio?.PlayAbyss();
             }
         }
 
@@ -323,10 +355,7 @@ namespace ChubbyWhale.Chase
                 _chaser?.Begin(_player.transform.position.x);
             }
 
-            if (!enraged)
-            {
-                _wall?.SetParked(true);
-            }
+            _wall?.SetParked(true);
 
             if (_terrain != null)
             {
@@ -344,6 +373,7 @@ namespace ChubbyWhale.Chase
         {
             _inChase = false;
             _inBarrage = true;
+            _wall?.SetParked(true);
             _postHitRush = false;
             _barrageLeft = gameConfig != null ? gameConfig.bossP2BarrageCount : 3;
             _projTimer = 1.65f;
@@ -364,6 +394,7 @@ namespace ChubbyWhale.Chase
 
         private void FinishBarrage()
         {
+            _wall?.SetParked(false);
             _inBarrage = false;
             _terrain?.ExitBarrageRunway();
             _gameState?.AwardChase();
@@ -380,11 +411,9 @@ namespace ChubbyWhale.Chase
             _postHitRush = false;
             _chaser?.End();
 
-            if (!enraged)
-            {
-                _wall?.SetParked(false);
-            }
-            else
+            _wall?.SetParked(false);
+            if (enraged && wasPostHit) _terrain?.ExitBarrageRunway();
+            if (enraged)
             {
                 _p2NextIsBarrage = true;
             }
@@ -423,7 +452,7 @@ namespace ChubbyWhale.Chase
         {
             if (_terrain != null)
             {
-                _terrain.AllowBiomeSwitch = !(_inChase || _inBarrage);
+                _terrain.AllowBiomeSwitch = !(_inChase || _inBarrage) && !_terrain.ParkWall;
             }
         }
     }

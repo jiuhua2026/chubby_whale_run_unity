@@ -153,6 +153,7 @@ SpriteAtlas:
     - f258c17f8e0ca564391ec50c23bd931f: 21300000
     - 156f1e9f08a56fb46b96302d156494b9: 21300000
     - db2768cfe77debf4bbf906776b501ba5: 21300000
+    - 70d687ff63eb499da63466aa14fc1c88: 21300000
   m_MasterAtlas: {fileID: 0}
   m_PackedSprites:
   - {fileID: 21300000, guid: f8f1cc204531666439e2fcbf6f6a9725, type: 3}
@@ -257,6 +258,7 @@ SpriteAtlas:
   - {fileID: 21300000, guid: f258c17f8e0ca564391ec50c23bd931f, type: 3}
   - {fileID: 21300000, guid: 156f1e9f08a56fb46b96302d156494b9, type: 3}
   - {fileID: 21300000, guid: db2768cfe77debf4bbf906776b501ba5, type: 3}
+  - {fileID: 21300000, guid: 70d687ff63eb499da63466aa14fc1c88, type: 3}
   m_PackedSpriteNamesToIndex:
   - cust_angler_eat
   - badge_wall
@@ -360,6 +362,7 @@ SpriteAtlas:
   - btn_amber_hover
   - btn_jade_hover
   - cust_turtle_wait
+  - whale_hud
   m_RenderDataMap: {}
   m_Tag: UiAndShop
   m_IsVariant: 0

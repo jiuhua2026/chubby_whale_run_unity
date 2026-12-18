@@ -92,6 +92,39 @@ namespace ChubbyWhale.Tests
             if (_gameConfig != null) Object.DestroyImmediate(_gameConfig);
         }
 
+        [TestCase(0f, "黑鲸娘狂暴觉醒！")]
+        [TestCase(2.1f, null)]
+        [TestCase(4.49f, null)]
+        [TestCase(4.5f, "蚀渊狂潮正在逼近！")]
+        [TestCase(6.5f, null)]
+        public void WarningWindows(float time, string expected)
+        {
+            Assert.AreEqual(expected, EnrageTimeline.Warning(time));
+        }
+
+        [Test]
+        public void Surge_CoversStalledPlayerOnlyAfterSafeHandoff()
+        {
+            _gameState.DamageBoss(3);
+            _wall.RetreatForBoss();
+            for (int i = 0; i < 325; i++)
+            {
+                _wall.StepWall(.02f);
+                Assert.IsTrue(_player.Alive);
+                if (i == 180) Assert.IsFalse(_wall.IsSurge);
+            }
+            Assert.IsFalse(_wall.IsRetreating);
+            Assert.IsTrue(_wall.IsSurge && _wall.IsParked);
+            float gap = _wall.GapUnits;
+            for (int i = 0; i < 100; i++) _wall.StepWall(.02f);
+            Assert.AreEqual(gap, _wall.GapUnits, .001f);
+            _wall.SetParked(false);
+            for (int i = 0; i < 150 && _player.Alive; i++) _wall.StepWall(.02f);
+            Assert.IsFalse(_player.Alive);
+            _wall.ResetWall(0);
+            Assert.IsFalse(_wall.IsSurge || _wall.IsRetreating || _wall.IsParked);
+        }
+
         [Test]
         public void ChaseWave_LocksAndRestoresBiomeSwitch_AndSkipsInPracticeMode()
         {
@@ -138,7 +171,7 @@ namespace ChubbyWhale.Tests
         }
 
         [Test]
-        public void HardModeDashCombat_EnragesBossRetreatsWallAndEntersBarrage()
+        public void HardModeDashCombat_ReplacesWallAndEntersBarrage()
         {
             const float dt = 1f / 60f;
 
@@ -176,8 +209,7 @@ namespace ChubbyWhale.Tests
                 }
                 Assert.Greater(_chaser.GapUnits, preKnockGap, "Dash hit should knock Chaser backward");
 
-                // Finish post-hit rush window (3rd hit triggers 2.50s P2 enrage wall-split cinematic with 3.40s chase hold)
-                float waitSec = hit == 2 ? 3.6f : 2.0f;
+                float waitSec = hit == 2 ? EnrageTimeline.Duration + 1.1f : 2.0f;
                 for (int f = 0; f < Mathf.CeilToInt(waitSec / dt); f++)
                 {
                     _player.StepPhysics(dt);
@@ -189,7 +221,9 @@ namespace ChubbyWhale.Tests
             }
 
             Assert.IsTrue(_gameState.BossEnraged, "3 dash hits in Hard mode must trigger P2 BossEnraged");
-            Assert.IsFalse(_wall.IsActive, "DeathWall should finish retreating and deactivate on Boss enrage");
+            Assert.IsTrue(_wall.IsActive && _wall.IsSurge);
+            Assert.IsFalse(_wall.IsParked);
+            Assert.IsFalse(_terrain.Planner.BarrageSafeMode);
 
             // Step slightly past 2.0s post-enrage transition delay -> should enter P2 Barrage and spawn attack
             for (int f = 0; f < Mathf.CeilToInt(3.8f / dt); f++)
@@ -199,6 +233,7 @@ namespace ChubbyWhale.Tests
                 _projPool.StepProjectiles(dt);
             }
 
+            Assert.IsTrue(_wall.IsParked);
             Assert.IsTrue(_director.InBarrage, "P2 should transition into Barrage wave");
             Assert.IsFalse(_terrain.AllowBiomeSwitch, "AllowBiomeSwitch must remain locked during P2 Barrage");
             Assert.IsTrue(_projPool.IsBusy, "BossProjectilePool should have active warning or projectile");
@@ -252,6 +287,47 @@ namespace ChubbyWhale.Tests
                 _terrain.StepFor(x, x);
             }
             Assert.AreNotEqual(BiomeIds.Classic, _terrain.CurrentGenBiomeId, "Biome should switch immediately once chase ends and AllowBiomeSwitch unlocks");
+        }
+
+        [Test]
+        public void Volcano_ReservesBothWaveTypes_AndLeavesTwoSecondsOfRecovery()
+        {
+            var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<BiomeCatalogSO>("Assets/_Project/Configs/BiomeCatalog.asset");
+            _terrain.Initialize(_gameConfig, _diffConfig, catalog, null, _gameState, null);
+            _terrain.Preview = SpecialKind.Volcano;
+            _terrain.ResetGenerator(biomeOverride: BiomeIds.Thermal);
+            _director.ResetDirector();
+            var feature = _terrain.SpecialAt(24);
+            Assert.NotNull(feature);
+            _director.ForceTriggerChase();
+            _director.ForceTriggerBarrage();
+            Assert.IsFalse(_director.InChase || _director.InBarrage);
+            _player.transform.position = new Vector3(25, 0, 0);
+            _terrain.StepEvents(_player, .02f);
+            _wall.VolcanoPaused = _terrain.ParkWall;
+            Assert.IsTrue(_wall.VolcanoPaused);
+            float parked = _wall.WallX;
+            _wall.StepWall(.1f);
+            Assert.AreEqual(parked, _wall.WallX);
+
+            _player.transform.position = new Vector3(feature.StartX + 8, 0, 0);
+            _terrain.StepEvents(_player, .02f);
+            Assert.IsFalse(_terrain.ShouldPauseWall(true), "The approach must still have rear pressure");
+            _player.transform.position = new Vector3(feature.StartX + (SpecialLayout.LastStep + 2)/64f, 270f/64, 0);
+            _terrain.StepEvents(_player, .02f);
+            Assert.IsTrue(_terrain.ShouldPauseWall(true), "The lava timer now owns the hazard");
+            float end = feature.EndX + 1;
+            _player.transform.position = new Vector3(end, SpecialLayout.Rise/64f, 0);
+            _terrain.StepFor(end, end);
+            _terrain.StepEvents(_player, .02f);
+            Assert.IsFalse(_terrain.ParkWall);
+            Assert.AreEqual(SpecialLayout.Rise/64f, _terrain.ActiveBaseY);
+            _terrain.StepEvents(_player, 1.98f);
+            Assert.IsTrue(_terrain.BlocksWave(end));
+            _terrain.StepEvents(_player, .04f);
+            Assert.IsFalse(_terrain.BlocksWave(end));
+            _director.ForceTriggerChase();
+            Assert.IsTrue(_director.InChase);
         }
 
         [Test]

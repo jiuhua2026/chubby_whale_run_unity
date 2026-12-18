@@ -145,6 +145,7 @@ namespace ChubbyWhale.Core
 
             if (player != null)
             {
+                player.Terrain = terrainGenerator;
                 player.Initialize(gameConfig, difficultyConfig, _gameState, audioService, activeSkin, dashFx);
             }
 
@@ -158,6 +159,7 @@ namespace ChubbyWhale.Core
             if (followCamera != null)
             {
                 followCamera.Initialize(gameConfig, player != null ? player.transform : null);
+                followCamera.Terrain = terrainGenerator;
                 followCamera.ManualStepOnly = true;
             }
 
@@ -177,7 +179,7 @@ namespace ChubbyWhale.Core
             shopView?.Initialize(_save, audioService, uiCatalog, fxCatalog);
             wardrobeView?.Initialize(_save, audioService, uiCatalog);
             achievementsView?.Initialize(_save, audioService, uiCatalog);
-            toastView?.Initialize(_save, audioService, uiCatalog);
+            toastView?.Initialize(_save, audioService, uiCatalog, _gameState);
             transitionCurtain?.Initialize(fxCatalog);
         }
 
@@ -195,18 +197,18 @@ namespace ChubbyWhale.Core
                 _gameState.OnRunEnded += HandleRunEnded;
                 _gameState.OnChaseStarted += HandleChaseStarted;
                 _gameState.OnChaseEnded += HandleChaseEnded;
-                _gameState.OnBossEnragedStarted += HandleBossEnragedStarted;
                 _gameState.OnMenuOpened += HandleMenuOpened;
             }
 
             if (player != null)
             {
+                player.OnVolcano += HandleVolcano;
                 player.OnHitTaken += HandlePlayerHitTaken;
             }
 
             if (mainMenuView != null)
             {
-                mainMenuView.OnModeChosen += HandleModeChosen;
+                mainMenuView.OnModeChosen += HandlePickerChoice;
                 mainMenuView.OnShopRequested += OpenShopFromMenu;
                 mainMenuView.OnWardrobeRequested += OpenWardrobeFromMenu;
                 mainMenuView.OnSettingsRequested += OpenSettingsFromMenu;
@@ -234,7 +236,7 @@ namespace ChubbyWhale.Core
 
             if (shopView != null)
             {
-                shopView.OnStartRunRequested += () => RunTransition(() => HandleModeChosen(GameMode.Normal));
+                shopView.OnStartRunRequested += OpenShopModePicker;
                 shopView.OnClosed += HandleShopClosed;
             }
 
@@ -258,6 +260,8 @@ namespace ChubbyWhale.Core
 
         private void UnbindEvents()
         {
+            if (mainMenuView != null) mainMenuView.OnModeChosen -= HandlePickerChoice;
+            if (shopView != null) shopView.OnStartRunRequested -= OpenShopModePicker;
             if (_save != null) _save.OnSkinChanged -= HandleSkinChanged;
             if (_gameState != null)
             {
@@ -266,9 +270,9 @@ namespace ChubbyWhale.Core
                 _gameState.OnRunEnded -= HandleRunEnded;
                 _gameState.OnChaseStarted -= HandleChaseStarted;
                 _gameState.OnChaseEnded -= HandleChaseEnded;
-                _gameState.OnBossEnragedStarted -= HandleBossEnragedStarted;
                 _gameState.OnMenuOpened -= HandleMenuOpened;
             }
+            if (player != null) player.OnVolcano -= HandleVolcano;
             if (player != null) player.OnHitTaken -= HandlePlayerHitTaken;
         }
 
@@ -289,6 +293,8 @@ namespace ChubbyWhale.Core
             }
         }
 
+        private void HandleVolcano() => followCamera?.TriggerHitShake(1.4f);
+
         private void HandlePlayerHitTaken(string _)
         {
             followCamera?.TriggerHitShake(1.0f);
@@ -300,18 +306,28 @@ namespace ChubbyWhale.Core
             audioService?.PlayBgm("chase", 0.45f);
         }
 
-        private void HandleBossEnragedStarted()
-        {
-            followCamera?.TriggerHitShake(1.35f);
-            audioService?.PlayBgm("chase", 0.25f);
-        }
-
         private void HandleChaseEnded(int _)
         {
             if (_gameState != null && _gameState.IsRunning)
             {
-                audioService?.PlayBgm("run", 0.9f);
+                audioService?.PlayBgm(_gameState.BossEnraged ? "enrage" : "run", 0.9f);
             }
+        }
+
+        private void OpenShopModePicker()
+        {
+            if (_gameState.IsMenu && shopView.IsOpen && !shopView.IsTransitioning) mainMenuView.OpenModePicker(shopView);
+        }
+
+        private void HandlePickerChoice(GameMode mode)
+        {
+            if (shopView != null && shopView.IsOpen)
+            {
+                shopView.Close(silent: true, restoreMenuBgm: false);
+                RunTransition(() => HandleModeChosen(mode));
+                return;
+            }
+            HandleModeChosen(mode);
         }
 
         private void HandleModeChosen(GameMode mode)
@@ -329,6 +345,7 @@ namespace ChubbyWhale.Core
         private void HandleReadyStarted()
         {
             Time.timeScale = 1f;
+            if (chaser != null) chaser.GroundY = 0;
             _readyTimer = 0f;
             _readyTaunted = false;
             _cameFromReady = false;
@@ -363,7 +380,7 @@ namespace ChubbyWhale.Core
 
             audioService?.StopSfx();
             audioService?.SetBgmMuffled(false, fadeSec: 0.25f);
-            audioService?.PlayBgm("run", 0.55f);
+            audioService?.BeginRunMusic(0.55f);
 
             _lastPlayerX = StartPosXUnits;
             followCamera?.ResetShake();
@@ -434,7 +451,7 @@ namespace ChubbyWhale.Core
 
             audioService?.StopSfx();
             audioService?.SetBgmMuffled(false, fadeSec: 0.25f);
-            audioService?.PlayBgm("run", 0.5f);
+            audioService?.BeginRunMusic(0.5f);
 
             _lastPlayerX = StartPosXUnits;
             followCamera?.ResetShake();
@@ -444,6 +461,8 @@ namespace ChubbyWhale.Core
 
         private void HandleRunEnded(string reason, float distUnits, int score)
         {
+            audioService?.CancelTransition();
+            audioService?.StopAbyss();
             if (followCamera != null)
             {
                 followCamera.ChasePressure = 0f;
@@ -463,7 +482,7 @@ namespace ChubbyWhale.Core
             SyncVignette(0f);
 
             audioService?.SetBgmMuffled(false, fadeSec: 0.35f);
-            audioService?.PlayBgm("menu", 0.6f);
+            if (shopView == null || !shopView.IsOpen) audioService?.PlayBgm("menu", 0.6f);
 
             if (mainMenuView != null)
             {
@@ -502,6 +521,9 @@ namespace ChubbyWhale.Core
             if (followCamera != null)
             {
                 Vector2 camPos = followCamera.BasePosition;
+                float baseY = terrainGenerator != null ? terrainGenerator.BackdropY : 0;
+                if (backdrop != null) backdrop.transform.position = Vector3.up * baseY;
+                if (ambientFx != null) ambientFx.GroundY = baseY;
                 backdrop?.Follow(camPos.x, camPos.y);
                 ambientFx?.Follow(camPos.x);
             }
@@ -540,6 +562,9 @@ namespace ChubbyWhale.Core
                 followCamera.ChasePressure = targetPressure;
                 followCamera.StepFollow(Time.deltaTime);
                 Vector2 camPos = followCamera.BasePosition;
+                float baseY = terrainGenerator != null ? terrainGenerator.BackdropY : 0;
+                if (backdrop != null) backdrop.transform.position = Vector3.up * baseY;
+                if (ambientFx != null) ambientFx.GroundY = baseY;
                 backdrop?.Follow(camPos.x, camPos.y);
                 ambientFx?.Follow(camPos.x);
             }
@@ -574,15 +599,24 @@ namespace ChubbyWhale.Core
                 _gameState.AddDistanceUnits(dx);
                 _lastPlayerX = px;
 
-                if (player.Alive && player.transform.position.y < -FallKillDepthUnits)
+                terrainGenerator?.StepEvents(player, dt);
+                float ground = terrainGenerator != null ? terrainGenerator.ActiveBaseY : 0;
+                if (chaser != null) chaser.GroundY = ground;
+                if (deathWall != null) deathWall.VolcanoPaused = terrainGenerator != null &&
+                    terrainGenerator.ShouldPauseWall(deathWall.IsSurge);
+                if (player.Alive && player.transform.position.y < ground - FallKillDepthUnits)
                 {
                     audioService?.PlaySfx("fall", 1.0f);
                     player.Kill("fell_into_chasm");
                 }
             }
 
+            if (!_gameState.IsRunning) return;
             chaseDirector?.StepDirector(dt);
+            float beforeSplit = chaseDirector != null ? chaseDirector.EnrageTime : -1f;
             deathWall?.StepWall(dt);
+            if (beforeSplit >= 0 && beforeSplit < EnrageTimeline.Split && chaseDirector.EnrageTime >= EnrageTimeline.Split)
+                followCamera?.TriggerHitShake(1.35f);
             chaser?.StepChaser(dt);
             projectilePool?.StepProjectiles(dt);
 
@@ -744,6 +778,8 @@ namespace ChubbyWhale.Core
 
         private void OpenPauseModal()
         {
+            audioService?.PauseGameplaySfx(true);
+            audioService?.PauseEnrageMusic(true);
             followCamera?.ResetShake();
             audioService?.SetBgmMuffled(true, -5.0f, 650.0f, 0.2f);
             Time.timeScale = 0f;
@@ -752,6 +788,8 @@ namespace ChubbyWhale.Core
 
         private void HandlePauseResumed()
         {
+            audioService?.PauseGameplaySfx(false);
+            audioService?.PauseEnrageMusic(false);
             Time.timeScale = 1f;
             audioService?.SetBgmMuffled(false, fadeSec: 0.2f);
             _pauseIgnoreTimer = 0.2f;
@@ -766,6 +804,7 @@ namespace ChubbyWhale.Core
 
         private void HandlePauseMenuRequested()
         {
+            audioService?.StopSfx();
             Time.timeScale = 1f;
             _pauseIgnoreTimer = 0.2f;
             RunTransition(() => _gameState.ToMenu());
@@ -773,9 +812,10 @@ namespace ChubbyWhale.Core
 
         private void OpenShopFromMenu()
         {
+            if (shopView == null || shopView.IsOpen) return;
             mainMenuView?.SetChildModalOpen(true);
             audioService?.PlayBgm("shop", 0.45f);
-            shopView?.Open();
+            shopView.EnterThroughWindow();
         }
 
         private void HandleShopClosed()
@@ -864,10 +904,16 @@ namespace ChubbyWhale.Core
 
         private void HandleEndShopRequested()
         {
-            RunTransition(() =>
+            if (shopView == null || shopView.IsOpen || transitionCurtain != null && transitionCurtain.IsPlaying) return;
+            // Keep the settlement behind the aperture until fully covered. No menu flash or double wipe.
+            hudView.EndInputBlocked = true;
+            mainMenuView?.SetChildModalOpen(true);
+            audioService?.SetBgmMuffled(false, fadeSec: .35f);
+            audioService?.PlayBgm("shop", .45f);
+            shopView.EnterThroughWindow(() =>
             {
                 _gameState.ToMenu();
-                OpenShopFromMenu();
+                hudView.EndInputBlocked = false;
             });
         }
     }

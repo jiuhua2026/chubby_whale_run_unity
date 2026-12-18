@@ -52,17 +52,24 @@ namespace ChubbyWhale.Chase
         private float _bannerTimer;
         private string _deathReason = string.Empty;
         private bool _autoPilot;
+        private float _requestedSpeed = 1f;
 
         private void Start()
         {
             _gameState = new GameStateService(gameConfig);
-            _gameState.OnRunEnded += (reason, _, _) => _deathReason = reason;
-            _gameState.OnBossEnragedStarted += () => ShowBanner("黑鲸娘进入狂暴二阶段 · 召弹试炼!", 3.0f);
+            _gameState.OnRunEnded += (reason, _, _) =>
+            {
+                _deathReason = reason;
+                audioService?.CancelTransition();
+                audioService?.StopAbyss();
+            };
+            _gameState.OnBossEnragedStarted += () => Time.timeScale = 1f;
+            _gameState.OnChaseStarted += _ => audioService?.PlayBgm("chase", .45f);
+            _gameState.OnChaseEnded += _ => audioService?.PlayBgm(_gameState.BossEnraged ? "enrage" : "run", .9f);
 
             if (audioService != null && audioCatalog != null)
             {
                 audioService.Initialize(audioCatalog);
-                audioService.PlayBgm("run", 0.4f);
             }
 
             if (player != null)
@@ -73,6 +80,8 @@ namespace ChubbyWhale.Chase
 
             if (terrainGenerator != null)
             {
+                // These legacy harnesses do not tick the P7 event simulation.
+                terrainGenerator.EnableSpecials = false;
                 terrainGenerator.Initialize(gameConfig, difficultyConfig, biomeCatalog, fxCatalog, _gameState, audioService);
             }
 
@@ -90,6 +99,16 @@ namespace ChubbyWhale.Chase
 
         private void Update()
         {
+            if (Input.GetKeyDown(KeyCode.V))
+            {
+                // Exercise the real last dash, transformation and wave handoff on a flat course.
+                _mode = GameMode.Hard;
+                _autoPilot = true;
+                RestartRun(true);
+                _gameState.DamageBoss(2);
+                chaseDirector.ForceTriggerChase();
+            }
+
             if (Input.GetKeyDown(KeyCode.R))
             {
                 RestartRun();
@@ -129,10 +148,18 @@ namespace ChubbyWhale.Chase
                 }
             }
 
-            if (Input.GetKeyDown(KeyCode.Alpha1)) Time.timeScale = 1f;
-            if (Input.GetKeyDown(KeyCode.Alpha2)) Time.timeScale = 4f;
+            if (Input.GetKeyDown(KeyCode.Alpha1)) _requestedSpeed = 1f;
+            if (Input.GetKeyDown(KeyCode.Alpha2)) _requestedSpeed = 4f;
+            // DSP playback is real-time even when this test harness accelerates gameplay.
+            Time.timeScale = chaseDirector != null && chaseDirector.EnrageTime >= 0 ? 1f : _requestedSpeed;
 
-            if (_bannerTimer > 0f)
+            if (chaseDirector != null && chaseDirector.EnrageTime >= 0 && bannerText != null)
+            {
+                string warning = EnrageTimeline.Warning(chaseDirector.EnrageTime);
+                if (warning == null) bannerText.gameObject.SetActive(false);
+                else ShowBanner(warning, .52f);
+            }
+            else if (_bannerTimer > 0f)
             {
                 _bannerTimer -= Time.unscaledDeltaTime;
                 if (bannerText != null)
@@ -246,17 +273,19 @@ namespace ChubbyWhale.Chase
             }
         }
 
-        private void RestartRun()
+        private void RestartRun(bool flat = false)
         {
-            Time.timeScale = 1f;
+            Time.timeScale = _requestedSpeed = 1f;
             _deathReason = string.Empty;
             _vignetteSmoothed = 0f;
 
+            audioService?.StopSfx();
+            audioService?.BeginRunMusic(.4f);
             _gameState.StartRun(_mode);
 
             if (terrainGenerator != null)
             {
-                terrainGenerator.ResetGenerator();
+                terrainGenerator.ResetGenerator(flatOnly: flat);
                 backdrop?.SnapBiome(terrainGenerator.CurrentGenBiomeId);
                 ambientFx?.SnapBiome(terrainGenerator.CurrentGenBiomeId);
             }
@@ -320,7 +349,7 @@ namespace ChubbyWhale.Chase
             hudText.text =
                 $"P4 黑鲸娘追击与弹幕验收 | 模式: {(_gameState.IsHardMode ? "困难" : "普通")} | {bossStr} | 距离: {Mathf.FloorToInt(_gameState.DistanceUnits)}m | 势能: {player.DashCharge}/{_gameState.EffectiveDashChargeMax()} | 自动代跑(F): {(_autoPilot ? "开" : "关")}\n" +
                 $"阶段: {stateStr} | 水压墙距: {deathWall?.GapUnits:F2}m | 黑鲸娘距: {gapText} | 海域切换: {switchStr} | 躲弹: {_gameState.RunProjDodged} | 得分: {_gameState.Score}\n" +
-                "热键: C 立即追击 | B 立即弹幕 | H 切困难/普通 | G 满势能 | Space 冲刺近身弹反 | F 自动代跑 | 1/2 倍速 | R 重开";
+                "V 狂暴演示 | C 立即追击 | B 立即弹幕 | H 切困难/普通 | G 满势能 | Space 冲刺近身弹反 | F 自动代跑 | 1/2 倍速 | R 重开";
         }
     }
 }

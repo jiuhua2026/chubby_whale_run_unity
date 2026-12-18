@@ -115,14 +115,13 @@ namespace ChubbyWhale.World
             _collected = true;
             _collider.enabled = false;
 
-            float pitch = _plantId switch
+            _audio?.PlayHarvest(_plantId switch
             {
-                "nori" => 1.24f,
-                "seaweed" => 1.34f,
-                "star_algae" => 1.48f,
-                _ => 1.15f
-            };
-            _audio?.PlaySfx("near_miss", -1.5f, pitch);
+                "nori" => 1.03f,
+                "seaweed" => 1.06f,
+                "star_algae" => 1.12f,
+                _ => 1f
+            });
             SpawnCollectFx();
             gameObject.SetActive(false);
         }

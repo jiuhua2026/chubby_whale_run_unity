@@ -31,6 +31,13 @@ namespace ChubbyWhale.Services
         public const float ScorePerUnit = 0.01f * GameConfigSO.PixelsPerUnit; // 0.64 pts per meter
         public const int ScoreChaseBonus = 500;
 
+        public int ThermalMisses { get; internal set; }
+        public event Action<bool> OnThermalVisit;
+        public void NotifyThermalVisit(bool reached)
+        {
+            if (IsRunning && IsSavableMode) OnThermalVisit?.Invoke(reached);
+        }
+
         public event Action OnReadyStarted;
         public event Action OnRunStarted;
         public event Action<string, float, int> OnRunEnded;

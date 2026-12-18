@@ -75,6 +75,8 @@ namespace ChubbyWhale.FX
             return true;
         }
 
+        public void SetPlaybackSpeed(float speed) => _speedScale = Mathf.Max(0.01f, speed);
+
         public void SetFlippedX(bool flipX)
         {
             if (_sr == null) _sr = GetComponent<SpriteRenderer>();

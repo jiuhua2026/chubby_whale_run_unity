@@ -1,4 +1,5 @@
 using ChubbyWhale.Config;
+using ChubbyWhale.World;
 using UnityEngine;
 
 namespace ChubbyWhale.CameraSystem
@@ -22,6 +23,7 @@ namespace ChubbyWhale.CameraSystem
         private Vector2 _basePosition;
         private float _shakeKick;
 
+        public TerrainGenerator Terrain { get; set; }
         public float ChasePressure { get; set; }
         public float ShakeScale { get; set; } = 1.0f;
         public bool ManualStepOnly { get; set; }
@@ -82,6 +84,17 @@ namespace ChubbyWhale.CameraSystem
 
             float targetX = ComputeTargetX(target.position.x);
             float targetY = target.position.y + yOffsetUnits;
+
+            // Keep the lower bridge and rising surface in view, then blend back over the cold exit.
+            var area = Terrain != null ? Terrain.SpecialAt(target.position.x) : null;
+            if (area != null && area.IsVolcano)
+            {
+                float x = area.LocalX(target.position.x);
+                float blend = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1024, SpecialLayout.Crater, x)) *
+                    (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(SpecialLayout.Summit, 3720, x)));
+                targetX -= GetViewWidthUnits() * .12f * blend;
+                targetY -= 90f / GameConfigSO.PixelsPerUnit * blend;
+            }
 
             float ySmooth = gameConfig != null ? gameConfig.cameraYSmooth : 6.0f;
             float smoothedY = Mathf.Lerp(_basePosition.y, targetY, Mathf.Clamp01(ySmooth * deltaTime));

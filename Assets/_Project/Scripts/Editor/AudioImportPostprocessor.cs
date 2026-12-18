@@ -7,7 +7,7 @@ namespace ChubbyWhale.Editor
 {
     /// <summary>
     /// Configures audio load type defaults under Assets/_Project/Audio/:
-    /// BGM tracks (bgm_*) stream from disk, while SFX clips decompress on load.
+    /// Long BGM tracks stream from disk. The short intro and SFX decompress on load.
     /// </summary>
     public sealed class AudioImportPostprocessor : AssetPostprocessor
     {
@@ -29,7 +29,9 @@ namespace ChubbyWhale.Editor
             bool isBgm = fileName.StartsWith("bgm_", StringComparison.OrdinalIgnoreCase);
 
             AudioImporterSampleSettings settings = importer.defaultSampleSettings;
-            settings.loadType = isBgm
+            bool intro = fileName == "bgm_enrage_intro.wav";
+            if (intro) settings.compressionFormat = AudioCompressionFormat.PCM;
+            settings.loadType = isBgm && !intro
                 ? AudioClipLoadType.Streaming
                 : AudioClipLoadType.DecompressOnLoad;
             importer.defaultSampleSettings = settings;

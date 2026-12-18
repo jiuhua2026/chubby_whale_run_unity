@@ -16,6 +16,7 @@ namespace ChubbyWhale.World
         public float worldX;
         public string biomeId;
         public int meters;
+        public bool thermalMiss;
     }
 
     public sealed class PlannedTerrainChunk
@@ -25,6 +26,8 @@ namespace ChubbyWhale.World
         public int[] Heights;
         public int[] Hazards;
         public bool Broken;
+        public float BaseY;
+        public SpecialKind Feature;
         public string BiomeId;
         public string PrevBiomeId;
         public List<PlantSpawnPlan> PlantSpawns;
@@ -75,6 +78,7 @@ namespace ChubbyWhale.World
 
         private System.Random _rng;
         private int _currentSeed;
+        private bool _seedPinned;
         private BiomeDeck _biomeDeck;
 
         private int _nextCol;
@@ -93,6 +97,8 @@ namespace ChubbyWhale.World
         private string _biomeId = BiomeIds.Classic;
         private string _prevChunkBiome = BiomeIds.Classic;
         private int _nextBiomeCol = BiomeIds.ZoneSpanCols;
+        private string _lastOpeningNextBiome = string.Empty;
+        private bool _recordedOpeningNextBiome;
 
         private int _section = SectionSolid;
         private int _sectionLeft;
@@ -100,6 +106,55 @@ namespace ChubbyWhale.World
         private int _openingStage;
         private bool _openingStartBroken;
         private int _chasmRun;
+
+        private System.Random _features;
+        private int _featureCol, _remaining, _zoneStart;
+        private float _baseY;
+        public bool EnableSpecials { get; set; }
+        public Func<int> Misses { get; set; }
+        public SpecialKind Preview { get; set; }
+        public bool HasQueuedTransition => _biomeTransitions.Count > 0;
+        public int NextFeatureCol => _featureCol;
+
+        private void ScheduleZone()
+        {
+            _zoneStart = _nextCol;
+            _featureCol = int.MaxValue;
+            _remaining = 0;
+            if (!EnableSpecials || SandboxMode || FlatOnly || !_gameConfig.doubleJumpEnabled) return;
+            if (Preview != SpecialKind.None)
+            {
+                _featureCol = SafeStartCols;
+                _remaining = 1;
+                return;
+            }
+            if (!string.IsNullOrEmpty(BiomeOverride)) return;
+            _remaining = SpecialLayout.Count(_biomeId, _features.NextDouble(), Misses?.Invoke() ?? 0);
+            if (_remaining > 0)
+                _featureCol = _nextCol + _features.Next(_biomeId == BiomeIds.Thermal ? 100 : 80,
+                    _remaining == 2 ? 181 : _biomeId == BiomeIds.Thermal ? 401 : 441);
+        }
+
+        private PlannedTerrainChunk AppendFeature()
+        {
+            SpecialKind kind = Preview != SpecialKind.None ? Preview : SpecialLayout.Kind(_biomeId);
+            int cols = SpecialLayout.Columns(kind);
+            if (!SolvabilityChecker.SpecialFits(kind, _gameConfig))
+            {
+                _remaining = 0;
+                _featureCol = int.MaxValue;
+                return Commit("safe_exit", new int[16], new int[16], false);
+            }
+            int start = _nextCol;
+            var chunk = Commit("event_" + kind, new int[cols], new int[cols], false, kind);
+            if (kind == SpecialKind.Volcano) _baseY += SpecialLayout.Rise / 64f;
+            _featureCol = --_remaining > 0
+                ? Math.Max(start + 160, _zoneStart + _features.Next(310, 441)) : int.MaxValue;
+            _tailFlatRun = 0;
+            _section = SectionSolid;
+            _sectionLeft = 1;
+            return chunk;
+        }
 
         public bool Strict { get; set; } = true;
         public bool FlatOnly { get; set; }
@@ -118,19 +173,27 @@ namespace ChubbyWhale.World
             _gameConfig = gameConfig ?? throw new ArgumentNullException(nameof(gameConfig));
             _diffConfig = diffConfig ?? throw new ArgumentNullException(nameof(diffConfig));
             _patterns = TerrainPatterns.All();
+            _seedPinned = seed.HasValue;
             _currentSeed = seed ?? Environment.TickCount;
             _rng = new System.Random(_currentSeed);
         }
 
         public void SetSeed(int seed)
         {
+            _seedPinned = true;
             _currentSeed = seed;
             _rng = new System.Random(seed);
+            _lastOpeningNextBiome = string.Empty;
+            _recordedOpeningNextBiome = false;
         }
 
         public List<PlannedTerrainChunk> Reset()
         {
             _nextCol = 0;
+            _baseY = 0;
+            int eventSeed = EnableSpecials && !_seedPinned && Preview == SpecialKind.None
+                ? _rng.Next() : _currentSeed ^ 0x75cc;
+            _features = new System.Random(eventSeed);
             _tailH = Array.Empty<int>();
             _tailB = Array.Empty<int>();
             _tailFlatRun = 0;
@@ -146,6 +209,7 @@ namespace ChubbyWhale.World
             _lastPlantId = string.Empty;
             _pendingPlantId = string.Empty;
             _biomeTransitions.Clear();
+            _recordedOpeningNextBiome = false;
 
             if (!string.IsNullOrEmpty(BiomeOverride))
             {
@@ -155,7 +219,12 @@ namespace ChubbyWhale.World
             }
             else
             {
-                _biomeDeck = new BiomeDeck(_currentSeed);
+                int deckSeed = _seedPinned ? _currentSeed : _rng.Next();
+                _biomeDeck = new BiomeDeck(deckSeed);
+                if (!_seedPinned && !FlatOnly && !SandboxMode && Preview == SpecialKind.None && !string.IsNullOrEmpty(_lastOpeningNextBiome))
+                {
+                    _biomeDeck.AvoidNext(_lastOpeningNextBiome);
+                }
                 _biomeId = _biomeDeck.Current;
                 _nextBiomeCol = BiomeIds.ZoneSpanCols;
             }
@@ -168,6 +237,7 @@ namespace ChubbyWhale.World
             _openingStartBroken = _rng.NextDouble() < 0.5;
             _chasmRun = 0;
 
+            ScheduleZone();
             var initial = new List<PlannedTerrainChunk>(2)
             {
                 BuildSafeStart()
@@ -190,7 +260,7 @@ namespace ChubbyWhale.World
                 }
 
                 float simDist = Mathf.Max(0f, distanceUnits);
-                PlannedTerrainChunk chunk = AppendNextChunk(simDist);
+                PlannedTerrainChunk chunk = AppendNextChunk(simDist, allowBiomeSwitch);
                 if (chunk == null)
                 {
                     break;
@@ -258,7 +328,7 @@ namespace ChubbyWhale.World
         {
             if (!string.IsNullOrEmpty(BiomeOverride) || FlatOnly || BarrageSafeMode) return false;
             if (SandboxMode || _scriptQueue.Count > 0) return false;
-            return _nextCol >= _nextBiomeCol;
+            return _remaining == 0 && _nextCol >= _nextBiomeCol;
         }
 
         private void SwitchToNextBiome()
@@ -267,13 +337,24 @@ namespace ChubbyWhale.World
             string nextId = _biomeDeck.DrawNext();
             if (nextId == _biomeId) return;
 
+            if (!_recordedOpeningNextBiome)
+            {
+                _recordedOpeningNextBiome = true;
+                if (!_seedPinned && !FlatOnly && !SandboxMode && Preview == SpecialKind.None)
+                {
+                    _lastOpeningNextBiome = nextId;
+                }
+            }
+
             _biomeId = nextId;
             _nextBiomeCol = _nextCol + BiomeIds.ZoneSpanCols;
+            ScheduleZone();
             float wx = _nextCol * _gameConfig.tileSizeUnits;
             _biomeTransitions.Enqueue(new BiomeTransitionEvent
             {
                 worldX = wx,
                 biomeId = _biomeId,
+                thermalMiss = EnableSpecials && _gameConfig.doubleJumpEnabled && _biomeId == BiomeIds.Thermal && _remaining == 0,
                 meters = _nextCol
             });
 
@@ -291,7 +372,7 @@ namespace ChubbyWhale.World
             return Commit("safe_start", h, b, broken: false);
         }
 
-        private PlannedTerrainChunk AppendNextChunk(float distanceUnits)
+        private PlannedTerrainChunk AppendNextChunk(float distanceUnits, bool allowSpecial = true)
         {
             if (FlatOnly)
             {
@@ -305,6 +386,21 @@ namespace ChubbyWhale.World
                 return CommitBarrageFlat();
             }
 
+            if (Preview != SpecialKind.None && _remaining == 0)
+                return Commit("practice_exit", new int[24], new int[24], false);
+
+            SpecialKind pendingKind = Preview != SpecialKind.None ? Preview : SpecialLayout.Kind(_biomeId);
+            bool canSpawnFeature = allowSpecial || pendingKind != SpecialKind.Volcano;
+            if (canSpawnFeature && _scriptQueue.Count == 0 && _nextCol >= _featureCol && _tailH.Length > 0)
+            {
+                // Approach from a level seam even when the previous random section ended on a ridge.
+                int h = _tailH[_tailH.Length - 1];
+                if (h == 0) return AppendFeature();
+                int[] down = new int[Math.Abs(h) * 4 + 8];
+                for (int i = 0; i < down.Length; i++)
+                    down[i] = Math.Sign(h) * Math.Max(0, Math.Abs(h) - i / 4);
+                return Commit("approach", down, new int[down.Length], false);
+            }
             int tier = _diffConfig.GetTier(distanceUnits);
             float speed = _diffConfig.GetPlayerTargetSpeed(_gameConfig, distanceUnits);
 
@@ -568,11 +664,13 @@ namespace ChubbyWhale.World
             return cands.Count > 0 ? cands[_rng.Next(0, cands.Count)] : "kelp";
         }
 
-        private PlannedTerrainChunk Commit(string chunkName, int[] h, int[] b, bool broken)
+        private PlannedTerrainChunk Commit(string chunkName, int[] h, int[] b, bool broken, SpecialKind feature = SpecialKind.None)
         {
-            var plants = PlanChunkPlants(_nextCol, h, b, broken);
+            var plants = feature == SpecialKind.None ? PlanChunkPlants(_nextCol, h, b, broken) : new List<PlantSpawnPlan>();
             var chunk = new PlannedTerrainChunk
             {
+                Feature = feature,
+                BaseY = _baseY,
                 Name = chunkName,
                 StartCol = _nextCol,
                 Heights = (int[])h.Clone(),

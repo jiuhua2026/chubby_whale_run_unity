@@ -18,6 +18,40 @@ namespace ChubbyWhale.World
     /// </summary>
     public static class SolvabilityChecker
     {
+        // Special chunks have multi-level/timed surfaces. Check them separately from the column rules.
+        public static bool SpecialFits(SpecialKind kind, GameConfigSO cfg)
+        {
+            if (cfg == null || cfg.gravity <= 0 || !cfg.doubleJumpEnabled || cfg.tileSizeUnits != 1f) return false;
+            // Semi-implicit 50 Hz integration, including the lost half step on each upward impulse.
+            float v = cfg.jumpVelocity * 64, g = cfg.gravity * 64;
+            float Peak(float speed) => Mathf.Max(0, speed * speed / (2 * g) - speed * .01f);
+            float one = Peak(v), two = one + Peak(v * cfg.doubleJumpVelocityMult);
+            float range = cfg.JumpDistanceUnits(cfg.runSpeedStart) * 64;
+            float halfFoot = cfg.standWidth * GameConfigSO.PixelsPerUnit * .5f;
+            bool BoardFits(bool bridge) => 2 * halfFoot >= SpecialLayout.MinFootOverlap &&
+                2 * SpecialLayout.LandingReach(bridge, halfFoot) >=
+                (cfg.runSpeedStart + cfg.runSpeedBonusMax) * cfg.dashSpeedMult * 64 * .02f;
+            switch (kind)
+            {
+                case SpecialKind.Ship:
+                    return one < SpecialLayout.DeckY && two > SpecialLayout.DeckY &&
+                        cfg.standHeight * 64 > SpecialLayout.MastBottom &&
+                        cfg.standHeight * cfg.slideHeightRatio * 64 < SpecialLayout.MastBottom;
+                case SpecialKind.Bubble:
+                    float lowCrest = SpecialLayout.BubbleY + (SpecialLayout.BubbleRadiusY +
+                        SpecialLayout.BubblePadding) * (1 - SpecialLayout.BubbleBreath);
+                    return two > 192 && Peak(v * SpecialLayout.BounceMultiplier) + lowCrest > 192;
+                case SpecialKind.Ice: return BoardFits(false) && range > 260 && cfg.runSpeedStart * 64 * .35f >= 150;
+                case SpecialKind.Volcano:
+                    // The last step starts the lava timer and suspends the surge. The lip
+                    // must be reachable at base speed before the 1.25 s overflow deadline.
+                    float approach = SpecialLayout.Crater - 40 - SpecialLayout.LastStep;
+                    return BoardFits(true) && approach > 0 && approach < cfg.runSpeedStart * 64 * SpecialLayout.LipWait &&
+                        one > 90 && one < 165 && two > 165 + 20 && range > 240;
+                default: return false;
+            }
+        }
+
         public static SolvabilityResult Validate(
             IReadOnlyList<int> h,
             IReadOnlyList<int> b,

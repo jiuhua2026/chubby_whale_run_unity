@@ -96,6 +96,8 @@ namespace ChubbyWhale.World
         private int _activeSprites;
         private int _activeTrims;
 
+        public SpecialSegment Special { get; private set; }
+        private SpecialSegment _cachedSpecial;
         public int StartCol { get; private set; }
         public int[] Heights { get; private set; } = System.Array.Empty<int>();
         public int[] Hazards { get; private set; } = System.Array.Empty<int>();
@@ -129,9 +131,28 @@ namespace ChubbyWhale.World
             string prevBiomeId = string.IsNullOrEmpty(plan.PrevBiomeId) ? string.Empty : BiomeIds.ResolveId(plan.PrevBiomeId);
 
             float tile = _gameConfig != null ? _gameConfig.tileSizeUnits : 1f;
-            transform.position = new Vector3(StartCol * tile, 0f, 0f);
+            transform.position = new Vector3(StartCol * tile, plan.BaseY, 0f);
             gameObject.name = $"Chunk_{StartCol}_{plan.Name}";
 
+            if (plan.Feature != SpecialKind.None)
+            {
+                Special = _cachedSpecial ??= new SpecialSegment(this);
+                Special.Configure(plan.Feature, biomeCatalog.GetBiome(BiomeId), gameState, audio);
+                if (plan.Feature == SpecialKind.Volcano)
+                {
+                    _fillMesh.Clear();
+                    _earthMesh.Clear();
+                    _chasmMesh.Clear();
+                    return;
+                }
+                if (plan.Feature == SpecialKind.Ice)
+                {
+                    Broken = true;
+                    for (int i = SpecialLayout.IceStart / 64; i < SpecialLayout.IceEnd / 64; i++) Heights[i] = 1;
+                }
+                if (plan.Feature == SpecialKind.Bubble)
+                    for (int i = SpecialLayout.Ledge / 64; i < 24; i++) Heights[i] = -3;
+            }
             BuildCollidersAndGates(tile);
             SpawnPlants(plan.PlantSpawns, tile, plantSpriteLookup);
             BuildVisuals(tile, prevBiomeId);
@@ -152,17 +173,25 @@ namespace ChubbyWhale.World
 
         private void OnDestroy()
         {
-            if (_fillMesh != null) Destroy(_fillMesh);
-            if (_chasmMesh != null) Destroy(_chasmMesh);
-            if (_earthMesh != null) Destroy(_earthMesh);
+            void ReleaseMesh(Mesh mesh)
+            {
+                if (mesh == null) return;
+                if (Application.isPlaying) Destroy(mesh);
+                else DestroyImmediate(mesh);
+            }
+            _cachedSpecial?.Dispose();
+            ReleaseMesh(_fillMesh);
+            ReleaseMesh(_chasmMesh);
+            ReleaseMesh(_earthMesh);
             for (int i = 0; i < _trimMeshes.Count; i++)
             {
-                if (_trimMeshes[i] != null) Destroy(_trimMeshes[i]);
+                ReleaseMesh(_trimMeshes[i]);
             }
         }
 
         private void ResetPoolables()
         {
+            Special = null;
             _brokenCols.Clear();
             _lowHazardRenderers.Clear();
 
@@ -929,6 +958,17 @@ namespace ChubbyWhale.World
             return PlaceCenterSprite(sp, leftX + sz.x * 0.5f, topY - sz.y * 0.5f, sortingLayer, sortingOrder, tint);
         }
 
+        internal SpriteRenderer FeatureSprite(Sprite sprite, int order)
+            => PlaceCenterSprite(sprite, 0, 0, "TerrainTop", order, Color.white);
+
+        internal void FeatureGround(int from, int to, int height)
+        {
+            AddGroundCollider(0, 0, 0, 1);
+            var box = _groundColliders[_activeGroundCols - 1];
+            box.size = new Vector2((to - from) / 64f, GroundThickUnits);
+            box.transform.localPosition = new Vector3((from + to) / 128f, height / 64f - GroundThickUnits * .5f);
+        }
+
         private SpriteRenderer PlaceCenterSprite(Sprite sp, float cx, float cy, string sortingLayer, int sortingOrder, Color tint, float scale = 1f)
         {
             if (sp == null) return null;
@@ -947,6 +987,7 @@ namespace ChubbyWhale.World
 
             _activeSprites++;
             sr.gameObject.SetActive(true);
+            sr.transform.localRotation = Quaternion.identity;
             sr.sprite = sp;
             sr.sortingLayerName = sortingLayer;
             sr.sortingOrder = sortingOrder;
@@ -954,6 +995,23 @@ namespace ChubbyWhale.World
             sr.transform.localPosition = new Vector3(cx, cy, 0f);
             sr.transform.localScale = new Vector3(scale, scale, 1f);
             return sr;
+        }
+
+        // Reuse the trim mesh pool for a UV-clipped moving liquid or waterfall.
+        internal Mesh OpenLiquid(Sprite art, int order)
+        {
+            ClearMeshBuffers();
+            EmitTrimMesh(art.texture, "TerrainTop", order);
+            return _trimMeshes[_activeTrims - 1];
+        }
+
+        internal void ClipLiquid(Mesh mesh, float left, float right, float top, float bottom,
+            float u0, float u1, float v0, float v1)
+        {
+            ClearMeshBuffers();
+            if (right > left && top > bottom)
+                AddQuad(left / 64, bottom / 64, right / 64, top / 64, u0, v0, u1, v1, Color.white, Color.white);
+            CommitBuffersToMesh(mesh);
         }
 
         private void EmitTrimMesh(Texture2D tex, string sortingLayer, int sortingOrder)

@@ -1,6 +1,7 @@
 using System;
 using ChubbyWhale.Config;
 using ChubbyWhale.Services;
+using ChubbyWhale.World;
 using UnityEngine;
 
 namespace ChubbyWhale.Player
@@ -79,6 +80,7 @@ namespace ChubbyWhale.Player
         private float _apexDistUnits = -1f;
         private float _landTimer;
         private float _preLandVy;
+        private bool _landedOnIce;
         private bool _fastfallUsed;
         private int _airJumpsRemaining = 1;
         private float _doubleJumpFlipTimer;
@@ -102,6 +104,8 @@ namespace ChubbyWhale.Player
         public Vector2 Velocity => _velocity;
         public PlayerState State { get; private set; } = PlayerState.Run;
         public bool Alive { get; private set; } = true;
+        public float BodyHeightPx => _boxCollider.size.y * GameConfigSO.PixelsPerUnit;
+        public float FootHalfWidthPx => _boxCollider.size.x * GameConfigSO.PixelsPerUnit * .5f;
         public bool IsOnFloor => _isOnFloor;
         public bool IsSliding => State == PlayerState.Slide;
         public bool IsDashing => _dashTimer > 0f;
@@ -147,6 +151,18 @@ namespace ChubbyWhale.Player
             defaultSkin = skin;
             EnsureSetup();
             _animator.SetSkin(skin);
+        }
+
+        public TerrainGenerator Terrain { get; set; }
+        public event Action OnVolcano;
+        public void VolcanoShake() => OnVolcano?.Invoke();
+
+        public void Bounce()
+        {
+            DoJump(playSound: false);
+            _velocity.y = gameConfig.jumpVelocity * SpecialLayout.BounceMultiplier;
+            _airJumpsRemaining = 1;
+            _slideBufferTimer = 0;
         }
 
         public void SetExternalInput(PlayerInputFrame inputFrame, bool enabled = true)
@@ -259,7 +275,7 @@ namespace ChubbyWhale.Player
                     dashFx.SpawnShieldBreak((Vector2)transform.position + centerOffset, radius, sx);
                 }
 
-                _audio?.PlaySfx("near_miss", 2.0f, 0.85f);
+                _audio?.PlaySfx("shield_break", -2f);
                 OnBubbleShieldBroken?.Invoke();
                 UpdateShieldVisuals();
                 return;
@@ -564,7 +580,7 @@ namespace ChubbyWhale.Player
             }
         }
 
-        private void DoJump()
+        private void DoJump(bool playSound = true)
         {
             float jumpVel = gameConfig != null ? gameConfig.jumpVelocity : (760f / 64f);
             _velocity.y = jumpVel;
@@ -580,7 +596,7 @@ namespace ChubbyWhale.Player
                 EndSlide();
             }
             State = PlayerState.Air;
-            _audio?.PlaySfxPitched("jump", -8.0f);
+            if (playSound) _audio?.PlaySfxPitched("jump", -8.0f);
         }
 
         private void DoDoubleJump()
@@ -655,6 +671,7 @@ namespace ChubbyWhale.Player
         {
             bool streamBuff = _gameState != null && _gameState.ActiveRunBuff == "streamline";
             float baseSlideMult = gameConfig != null ? gameConfig.slideSpeedMult : 1.06f;
+            baseSlideMult = SpecialLayout.SlideMultiplier(_gameState?.CurrentBiomeId, baseSlideMult);
             float slideMult = baseSlideMult + (streamBuff ? 0.08f : 0f);
             float mult = IsSliding ? slideMult : 1.0f;
             if (_dashTimer > 0f)
@@ -700,6 +717,7 @@ namespace ChubbyWhale.Player
         {
             Vector2 pos = transform.position;
             float startX = pos.x;
+            _landedOnIce = false;
             _preLandVy = _velocity.y;
             bool wasOnFloor = _isOnFloor;
 
@@ -777,6 +795,16 @@ namespace ChubbyWhale.Player
                 }
             }
 
+            if (Terrain != null)
+            {
+                SpecialSegment segment = Terrain.SpecialAt(pos.x);
+                if (segment != null && segment.ResolveMotion(this, transform.position, ref pos, wasOnFloor))
+                {
+                    _landedOnIce = segment.Kind == SpecialKind.Ice;
+                    _velocity.y = 0;
+                    _isOnFloor = true;
+                }
+            }
             transform.position = new Vector3(pos.x, pos.y, 0f);
             if (_isOnFloor)
             {
@@ -791,6 +819,7 @@ namespace ChubbyWhale.Player
         {
             if (_stunTimer > 0f)
             {
+                if (IsSliding) EndSlide();
                 State = PlayerState.Stun;
                 return;
             }
@@ -804,6 +833,7 @@ namespace ChubbyWhale.Player
                 return;
             }
 
+            if (State == PlayerState.Stun) State = PlayerState.Run;
             if (State == PlayerState.Air)
             {
                 State = PlayerState.Land;
@@ -811,7 +841,7 @@ namespace ChubbyWhale.Player
                 ApplyStandShape();
                 _apexDistUnits = -1f;
 
-                if (_fastfallUsed)
+                if (_fastfallUsed && !_landedOnIce)
                 {
                     _audio?.PlaySfxPitched("heavy_land", -7.0f, 0.08f);
                 }

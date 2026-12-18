@@ -132,6 +132,14 @@ namespace ChubbyWhale.UI
         private FxCatalogSO _fxCatalog;
 
         private bool _isOpen;
+        private bool _choosingMode;
+        private CanvasGroup _windowInput;
+        private Mask _windowMask;
+        private PortholeGraphic _window, _rim;
+        private bool _entering;
+        private float _windowTime;
+        private Action _onRevealed;
+        public bool IsTransitioning { get; private set; }
         private int _openedFrame = -1;
         private float _animTime;
         private float _toastTimer;
@@ -334,6 +342,87 @@ namespace ChubbyWhale.UI
             HideImmediate();
         }
 
+        public void EnterThroughWindow(Action onRevealed = null)
+        {
+            if (IsTransitioning || _isOpen) return;
+            Open();
+            _onRevealed = onRevealed;
+            BeginWindow(true);
+        }
+
+        private void BeginWindow(bool entering)
+        {
+            if (_window == null)
+            {
+                _windowInput = gameObject.AddComponent<CanvasGroup>();
+                _window = gameObject.AddComponent<PortholeGraphic>();
+                _windowMask = gameObject.AddComponent<Mask>();
+                _windowMask.showMaskGraphic = false;
+                var rim = DeepSeaThemeFactory.CreateFullRect("ShopPorthole", transform.parent);
+                _rim = rim.gameObject.AddComponent<PortholeGraphic>();
+            }
+            _entering = entering;
+            _windowTime = 0;
+            IsTransitioning = true;
+            _windowInput.interactable = false;
+            _windowInput.blocksRaycasts = false;
+            _window.enabled = true;
+            _windowMask.enabled = true;
+            _rim.transform.SetAsLastSibling();
+            _rim.gameObject.SetActive(true);
+            DrawWindow(entering ? 0 : 1);
+        }
+
+        private void DrawWindow(float amount)
+        {
+            _window.SetOpening(amount, false);
+            _rim.SetOpening(amount, true);
+        }
+
+        private void EndWindow()
+        {
+            IsTransitioning = false;
+            _windowInput.interactable = true;
+            _windowInput.blocksRaycasts = true;
+            _windowMask.enabled = false;
+            _window.enabled = false;
+            _rim.gameObject.SetActive(false);
+            _openedFrame = Time.frameCount;
+        }
+
+        private void StepWindow()
+        {
+            float duration = _entering ? PortholeGraphic.EnterSeconds : PortholeGraphic.ExitSeconds;
+            _windowTime += Time.unscaledDeltaTime;
+            float progress = Mathf.SmoothStep(0, 1, _windowTime / duration);
+            DrawWindow(_entering ? progress : 1 - progress);
+            if (_windowTime < duration) return;
+            EndWindow();
+            if (!_entering)
+            {
+                Close(silent: true);
+                return;
+            }
+            var callback = _onRevealed;
+            _onRevealed = null;
+            callback?.Invoke();
+        }
+
+        private void RequestReturn()
+        {
+            if (IsTransitioning || _choosingMode || !_isOpen) return;
+            DeepSeaThemeFactory.ClearUiSelection();
+            _audio?.PlaySfx("ui_move", -3f, .94f);
+            BeginWindow(false);
+        }
+
+        private void OnDestroy()
+        {
+            if (_rim == null) return;
+            if (Application.isPlaying) Destroy(_rim.gameObject);
+            else DestroyImmediate(_rim.gameObject);
+        }
+
         public void Open()
         {
             DeepSeaThemeFactory.ClearUiSelection();
@@ -363,6 +452,7 @@ namespace ChubbyWhale.UI
 
         public void Close(bool silent = false, bool restoreMenuBgm = true)
         {
+            if (IsTransitioning) return;
             if (!_isOpen && !gameObject.activeSelf) return;
             DeepSeaThemeFactory.ClearUiSelection();
             ShouldRestoreMenuBgm = restoreMenuBgm;
@@ -379,14 +469,24 @@ namespace ChubbyWhale.UI
 
         public void HideImmediate()
         {
+            if (IsTransitioning) EndWindow();
+            _onRevealed = null;
             ClearTransientFx();
             _isOpen = false;
             gameObject.SetActive(false);
         }
 
+        public void SetChoosingMode(bool choosing)
+        {
+            _choosingMode = choosing;
+            // Don't let the Escape that dismissed the picker also close the shop.
+            if (!choosing) _openedFrame = Time.frameCount;
+        }
+
         private void Update()
         {
-            if (!_isOpen) return;
+            if (IsTransitioning) { StepWindow(); return; }
+            if (!_isOpen || _choosingMode) return;
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             _animTime += dt;
 
@@ -464,7 +564,7 @@ namespace ChubbyWhale.UI
                 if (_upgradeModal != null && _upgradeModal.activeSelf) { _upgradeModal.SetActive(false); return; }
                 if (_mealBuffModal != null && _mealBuffModal.activeSelf) { _mealBuffModal.SetActive(false); return; }
                 if (_summaryModal != null && _summaryModal.activeSelf) { _summaryModal.SetActive(false); return; }
-                Close();
+                RequestReturn();
                 return;
             }
 
@@ -1248,7 +1348,7 @@ namespace ChubbyWhale.UI
             }
 
             SetCrewPose("cook", 1.8f);
-            _audio?.PlaySfx("ui_confirm", -2f, 1.12f);
+            _audio?.PlaySfx("shop_ticket", -3f);
             SpawnFloatingText($"已接单：{dish.Name}!", new Vector2(40f, 110f), DeepSeaThemeFactory.ColTitleJade, 24);
 
             if (_waitingQueue.Count > 0)
@@ -1459,7 +1559,7 @@ namespace ChubbyWhale.UI
             ticket.FryBayIndex = bayIdx;
             _selectedTicketNo = ticket.TicketNo;
 
-            _audio?.PlaySfx("shop_cook", -2f, 1.0f);
+            _audio?.PlayFry();
             Vector2 bayPos = bayIdx == 0 ? FryLeftCenter : FryRightCenter;
             SpawnFloatingText($"下锅：{recipe.FryItemName}", bayPos + new Vector2(0f, 80f), DeepSeaThemeFactory.ColTextBright, 22);
             RefreshAllUi();
@@ -2681,7 +2781,7 @@ namespace ChubbyWhale.UI
                 return;
             }
             _save.SetActiveMealBuff(dishId);
-            _audio?.PlaySfx("shop_coin", -2f, 1.15f);
+            _audio?.PlaySfx("shop_meal", -2f);
             ShowToast($"已享用【{d.Name}】！下局生效：{d.BuffName}");
             RefreshAllUi();
         }
@@ -2809,7 +2909,7 @@ namespace ChubbyWhale.UI
             }, _audio);
             Place(upgBtn.GetComponent<RectTransform>(), new Vector2(495f, 0f), new Vector2(96f, 36f));
 
-            Button closeBtn = DeepSeaThemeFactory.CreatePixelButton("CloseBtn", bar.transform, _uiCatalog, "返回", "crimson", 14, () => Close(), _audio);
+            Button closeBtn = DeepSeaThemeFactory.CreatePixelButton("CloseBtn", bar.transform, _uiCatalog, "返回", "crimson", 14, RequestReturn, _audio);
             Place(closeBtn.GetComponent<RectTransform>(), new Vector2(588f, 0f), new Vector2(74f, 36f));
         }
 
@@ -3115,7 +3215,6 @@ namespace ChubbyWhale.UI
 
             _idleGoRunBtn = DeepSeaThemeFactory.CreatePixelButton("IdleGoRunBtn", _idleHintStrip.transform, _uiCatalog, "出发收集!", "jade", 15, () =>
             {
-                Close(silent: true, restoreMenuBgm: false);
                 OnStartRunRequested?.Invoke();
             }, _audio);
             Place(_idleGoRunBtn.GetComponent<RectTransform>(), new Vector2(304f, 0f), new Vector2(130f, 40f));
@@ -3154,7 +3253,7 @@ namespace ChubbyWhale.UI
             _custCostHintText = DeepSeaThemeFactory.CreateLabel("CostHint", dishRow.transform, _uiCatalog, string.Empty, 13, new Color(0.42f, 0.29f, 0.18f, 1f), TextAlignmentOptions.Left, false, false);
             Place(_custCostHintText.rectTransform, new Vector2(36f, -16f), new Vector2(196f, 26f));
 
-            _takeOrderBtn = DeepSeaThemeFactory.CreatePixelButton("TakeOrderBtn", paper.transform, _uiCatalog, "接单制作！(Space)", "jade", 17, AcceptPendingOrder, _audio);
+            _takeOrderBtn = DeepSeaThemeFactory.CreatePixelButton("TakeOrderBtn", paper.transform, _uiCatalog, "接单制作！(Space)", "jade", 17, AcceptPendingOrder, _audio, playConfirm: false);
             Place(_takeOrderBtn.GetComponent<RectTransform>(), new Vector2(0f, -100f), new Vector2(246f, 48f));
             _orderTicketCard.SetActive(false);
 
@@ -3374,7 +3473,7 @@ namespace ChubbyWhale.UI
                 OrderTicket t = GetSelectedTicket();
                 if (t == null || t.Phase != TicketPhase.NeedsFry) t = FindFirstTicketInPhase(TicketPhase.NeedsFry);
                 TryDropTicketIntoFreeFryBay(t);
-            }, _audio);
+            }, _audio, playConfirm: false);
             Place(_fryQuickDropBtn.GetComponent<RectTransform>(), new Vector2(0f, 126f), new Vector2(320f, 48f));
 
             _fryStationRoot.SetActive(false);
@@ -3527,7 +3626,7 @@ namespace ChubbyWhale.UI
                 TMP_Text meta = DeepSeaThemeFactory.CreateLabel("Meta", card.transform, _uiCatalog, string.Empty, 13, DeepSeaThemeFactory.ColTextBone, TextAlignmentOptions.Left, false, true);
                 Place(meta.rectTransform, new Vector2(-12f, 0f), new Vector2(220f, 92f));
 
-                Button eat = DeepSeaThemeFactory.CreatePixelButton("Eat", card.transform, _uiCatalog, "吃一份！", "aqua", 14, () => OnEatDishForBuff(did), _audio);
+                Button eat = DeepSeaThemeFactory.CreatePixelButton("Eat", card.transform, _uiCatalog, "吃一份！", "aqua", 14, () => OnEatDishForBuff(did), _audio, playConfirm: false);
                 Place(eat.GetComponent<RectTransform>(), new Vector2(148f, 0f), new Vector2(96f, 44f));
 
                 _mealDishBtns[i] = eat;
@@ -3536,8 +3635,6 @@ namespace ChubbyWhale.UI
 
             Button goRun = DeepSeaThemeFactory.CreatePixelButton("GoRunBtn", box.transform, _uiCatalog, "立刻下海跑酷！", "jade", 18, () =>
             {
-                _mealBuffModal.SetActive(false);
-                Close(silent: true, restoreMenuBgm: false);
                 OnStartRunRequested?.Invoke();
             }, _audio);
             Place(goRun.GetComponent<RectTransform>(), new Vector2(-105f, -228f), new Vector2(200f, 46f));

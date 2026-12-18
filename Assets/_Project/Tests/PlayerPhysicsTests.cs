@@ -1,6 +1,7 @@
 using ChubbyWhale.CameraSystem;
 using ChubbyWhale.Config;
 using ChubbyWhale.Player;
+using ChubbyWhale.World;
 using ChubbyWhale.Services;
 using NUnit.Framework;
 using UnityEngine;
@@ -48,15 +49,44 @@ namespace ChubbyWhale.Tests
         }
 
         [Test]
+        public void ParkedPressureTracksDisplacementEvenWhenPlayerRunsIntoWall()
+        {
+            var go = new GameObject("BlockedRun");
+            var pressure = new GameObject("ParkedPressure");
+            try
+            {
+                go.transform.position = new Vector3(2, 2, 0);
+                go.AddComponent<BoxCollider2D>().size = new Vector2(1, 4);
+                Physics2D.SyncTransforms();
+                var wall = pressure.AddComponent<ChubbyWhale.Chase.DeathWallController>();
+                wall.Initialize(_gameConfig, _diffConfig, null, _player, _gameState);
+                wall.ResetWall(0);
+                wall.SetParked(true);
+                float gap = wall.GapUnits;
+                for (int i = 0; i < 100; i++)
+                {
+                    _player.StepPhysics(.02f);
+                    wall.StepWall(.02f);
+                }
+                Assert.Less(_player.transform.position.x, 2);
+                Assert.IsTrue(_player.Alive);
+                Assert.AreEqual(gap, wall.GapUnits, .001f);
+            }
+            finally { Object.DestroyImmediate(pressure); Object.DestroyImmediate(go); }
+        }
+
+        [Test]
         public void Colliders_StandAndSlide_BracketingOverheadClearance()
         {
             var col = _playerGo.GetComponent<BoxCollider2D>();
+            Assert.AreEqual(22f, _player.FootHalfWidthPx);
             Assert.That(col.size.x, Is.EqualTo(44f / 64f).Within(0.001f));
             Assert.That(col.size.y, Is.EqualTo(104f / 64f).Within(0.001f));
             Assert.Greater(col.size.y, _gameConfig.overheadClearance);
 
             _player.StepPhysics(1f / 60f, new PlayerInputFrame { slidePressed = true, slideHeld = true });
             Assert.IsTrue(_player.IsSliding);
+            Assert.AreEqual(27.5f, _player.FootHalfWidthPx);
             Assert.Less(col.size.y, _gameConfig.overheadClearance);
         }
 
@@ -218,6 +248,130 @@ namespace ChubbyWhale.Tests
             Assert.That(camGo.transform.position.y, Is.EqualTo(follow.BasePosition.y).Within(0.0001f));
 
             Object.DestroyImmediate(camGo);
+        }
+
+        [TestCase(false, -1)]
+        [TestCase(false, 1)]
+        [TestCase(true, -1)]
+        [TestCase(true, 1)]
+        public void BoardEdges_RequireFourPixelsOfFootContact(bool bridge, int side)
+        {
+            float half = bridge ? 98 : 80;
+            bool Hit(float overhang, float foot)
+            {
+                float x = side * (half + overhang);
+                return SpecialLayout.SweepBoard(bridge, foot, new Vector2(x, 6), new Vector2(x, -6),
+                    0, 0, 0, 0, false, out _);
+            }
+            Assert.IsTrue(Hit(16, 22)); // Previously missed with 6 px still touching.
+            Assert.IsTrue(Hit(18, 22));
+            Assert.IsFalse(Hit(19, 22));
+            Assert.IsFalse(Hit(22, 22));
+            Assert.IsTrue(Hit(23.5f, 27.5f));
+            Assert.IsFalse(Hit(24, 27.5f));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void BoardEdges_SweepChecksOverlapAtCrossingAndDoesNotGlueDepartingFeet(bool bridge)
+        {
+            float limit = bridge ? 116 : 98;
+            bool Hit(float x0, float y0, float x1, float y1, bool riding = false)
+                => SpecialLayout.SweepBoard(bridge, 22, new Vector2(x0, y0), new Vector2(x1, y1),
+                    0, 0, 0, 0, riding, out _);
+            Assert.IsTrue(Hit(limit - 9, 3, limit + 9, -9));
+            Assert.IsFalse(Hit(limit - 9, 9, limit + 9, -3));
+            Assert.IsTrue(Hit(-limit - 9, 9, -limit + 9, -3));
+            Assert.IsFalse(Hit(-limit - 9, 3, -limit + 9, -9));
+            Assert.IsFalse(Hit(limit - 2, 0, limit + 4, -1, true));
+            Assert.IsFalse(Hit(0, -3, 5, 3));
+            Assert.IsFalse(Hit(0, -1, 5, -8));
+        }
+
+        [TestCase(1)]
+        [TestCase(-1)]
+        public void BridgeEdges_TiltAndSinkUseFiniteDeck(int side)
+        {
+            float x = side * 114;
+            Assert.IsTrue(SpecialLayout.SweepBoard(true, 22,
+                new Vector2(x, 115), new Vector2(x, 98), 100, 96, 0, side * .1f, false, out float top));
+            Assert.AreEqual(105.8f, top, .001f);
+            Assert.IsTrue(SpecialLayout.SweepBoard(true, 22,
+                new Vector2(x, top), new Vector2(x, top - 1), 96, 93, side * .1f, side * .08f, true, out top));
+            Assert.AreEqual(100.84f, top, .001f);
+        }
+
+        [TestCase(696, true)]
+        [TestCase(695, false)]
+        [TestCase(1536, true)]
+        [TestCase(1537, false)]
+        public void Ship_EndPlanksRequireFourPixels(int x, bool hit)
+        {
+            Assert.AreEqual(hit, SpecialLayout.SweepDeck(new Vector2(x, 250), new Vector2(x, 200),
+                22, false, out _));
+        }
+
+        [Test]
+        public void Ship_SweepsEdgesAndFollowsPlankJoins()
+        {
+            Assert.IsTrue(SpecialLayout.SweepDeck(new Vector2(1528, 239), new Vector2(1546, 227), 22, false, out _));
+            Assert.IsFalse(SpecialLayout.SweepDeck(new Vector2(1528, 249), new Vector2(1546, 235), 22, false, out _));
+            float y = SpecialLayout.DeckTop(714);
+            for (int x = 714; x < 1518; x += 12)
+                Assert.IsTrue(SpecialLayout.SweepDeck(new Vector2(x, y), new Vector2(x + 12, y - 1),
+                    22, true, out y), $"Lost support at {x}");
+            Assert.IsTrue(SpecialLayout.SweepMast(new Vector2(1040, 0), new Vector2(1160, 0), 22, 104));
+            Assert.IsFalse(SpecialLayout.SweepMast(new Vector2(1040, 0), new Vector2(1160, 0), 27.5f, 54));
+        }
+
+        [Test]
+        public void Bubble_EllipseSweepsBothWaysAndRejectsEmptyCorners()
+        {
+            bool Touch(float x, float y, float endX, float endY, float scale = 1)
+                => SpecialLayout.SweepBubble(new Vector2(x, y), new Vector2(endX, endY), 22, 104, scale, scale);
+            Assert.IsTrue(Touch(698, 15, 698, 25));
+            Assert.IsTrue(Touch(838, 25, 838, 15));
+            Assert.IsFalse(Touch(704, 95, 705, 94));
+            Assert.IsTrue(Touch(682, 45, 854, 47));
+            Assert.IsFalse(Touch(768, 110, 768, 102));
+            Assert.IsFalse(Touch(768, 97, 768, 97, .965f));
+            Assert.IsTrue(Touch(768, 97, 768, 97, 1.035f));
+        }
+
+        [Test]
+        public void SpecialPlatforms_RequireDescendingCrossing_AndAllowRisingThroughDeck()
+        {
+            bool Cross(float a, float b) => SpecialLayout.SweepDeck(
+                new Vector2(1060, a), new Vector2(1070, b), 22, false, out _);
+            Assert.IsFalse(Cross(181, 189));
+            Assert.IsFalse(Cross(173, 160));
+            Assert.IsTrue(Cross(191, 175));
+            Assert.AreEqual(1.15f, SpecialLayout.SlideMultiplier(BiomeIds.Glacial, 1.06f));
+            Assert.AreEqual(1.06f, SpecialLayout.SlideMultiplier(BiomeIds.Classic, 1.06f));
+        }
+
+        [Test]
+        public void BubbleResetsAirJump_AfterItWasSpent()
+        {
+            const float dt = .02f;
+            _player.StepPhysics(dt, new PlayerInputFrame { jumpPressed = true });
+            _player.StepPhysics(dt, new PlayerInputFrame { jumpPressed = true });
+            Assert.AreEqual(0, _player.AirJumpsRemaining);
+            _player.Bounce();
+            Assert.IsFalse(_player.IsOnFloor);
+            Assert.AreEqual(1, _player.AirJumpsRemaining);
+            Assert.AreEqual(_gameConfig.jumpVelocity * 1.18f, _player.Velocity.y, .001f);
+            Assert.IsFalse(_player.IsDoubleJumpFlipping);
+        }
+
+        [Test]
+        public void ShipMastHitDuringSlide_RestoresStandingBoxAfterStun()
+        {
+            _player.StepPhysics(.02f, new PlayerInputFrame { slidePressed = true, slideHeld = true });
+            _player.TakeHit("low");
+            for (int i=0; i<15; i++) _player.StepPhysics(.02f, default);
+            Assert.AreEqual(PlayerState.Run, _player.State);
+            Assert.AreEqual(_gameConfig.standHeight, _player.GetComponent<BoxCollider2D>().size.y, .001f);
         }
     }
 }

@@ -54,6 +54,8 @@ namespace ChubbyWhale.World
 
             if (terrainGenerator != null)
             {
+                // These legacy harnesses do not tick the P7 event simulation.
+                terrainGenerator.EnableSpecials = false;
                 terrainGenerator.Initialize(gameConfig, difficultyConfig, biomeCatalog, fxCatalog, _gameState, audioService);
             }
 

@@ -324,7 +324,7 @@ namespace ChubbyWhale.PlayModeTests
 
                 // Part 1: Trigger Hard Mode P2 Enraged barrage across 3 staggered lanes + Space Dash Parry
                 state.DamageBoss(3);
-                wall?.RetreatForBoss();
+                wall?.DisableWall(); // This isolated barrage shot skips the full transformation.
                 director.ForceTriggerBarrage();
 
                 int frameIdx = 0;
@@ -385,6 +385,144 @@ namespace ChubbyWhale.PlayModeTests
                         frameIdx++;
                     }
                 }
+            }
+            finally
+            {
+                Time.timeScale = prevTimeScale;
+                pilot.Reset();
+                save.Dispose();
+                if (Directory.Exists(tempSaveDir)) Directory.Delete(tempSaveDir, true);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_Special_Terrains_Media()
+        {
+            Screen.SetResolution(1280, 720, FullScreenMode.Windowed);
+            AsyncOperation loadOp = SceneManager.LoadSceneAsync("Main", LoadSceneMode.Single);
+            while (!loadOp.isDone) yield return null;
+            yield return null;
+
+            GameFlowController flow = Object.FindObjectOfType<GameFlowController>(true);
+            if (flow != null) Object.DestroyImmediate(flow.gameObject);
+
+            foreach (Canvas c in Object.FindObjectsOfType<Canvas>(true))
+            {
+                if (c.GetComponent<HudView>() == null && c.GetComponent<ChaseVignetteFx>() == null
+                    && c.transform.GetComponentInChildren<ChaseVignetteFx>(true) == null)
+                {
+                    c.gameObject.SetActive(false);
+                }
+            }
+
+            GameConfigSO cfg = FindAsset<GameConfigSO>();
+            DifficultyConfigSO diffCfg = FindAsset<DifficultyConfigSO>();
+            BiomeCatalogSO bioCat = FindAsset<BiomeCatalogSO>();
+            FxCatalogSO fxCat = FindAsset<FxCatalogSO>();
+            UiSpriteCatalogSO uiCat = FindAsset<UiSpriteCatalogSO>();
+            WhaleSkinAnimationSO defaultSkin = FindAsset<WhaleSkinAnimationSO>("default");
+            WhaleSkinAnimationSO cozySkin = FindAsset<WhaleSkinAnimationSO>("cozy_knit");
+
+            PlayerController player = Object.FindObjectOfType<PlayerController>(true);
+            FollowCamera2D followCam = Object.FindObjectOfType<FollowCamera2D>(true);
+            DashAfterimagePool dashFx = Object.FindObjectOfType<DashAfterimagePool>(true);
+            TerrainGenerator terrain = Object.FindObjectOfType<TerrainGenerator>(true);
+            BiomeBackdropController backdrop = Object.FindObjectOfType<BiomeBackdropController>(true);
+            AmbientSeaFxController ambientFx = Object.FindObjectOfType<AmbientSeaFxController>(true);
+            HudView hud = Object.FindObjectOfType<HudView>(true);
+
+            string outDir = Path.Combine(Directory.GetCurrentDirectory(), "Builds", "MediaSnapshots");
+            Directory.CreateDirectory(outDir);
+
+            string tempSaveDir = Path.Combine(Path.GetTempPath(), "ChubbyMediaSave3_" + Path.GetRandomFileName());
+            Directory.CreateDirectory(tempSaveDir);
+            var save = new SaveService(tempSaveDir);
+            save.BeginTestSandbox();
+
+            var state = new GameStateService(cfg);
+            save.Bind(state);
+
+            dashFx?.SetCatalogs(fxCat, uiCat);
+            if (followCam != null)
+            {
+                followCam.Terrain = terrain;
+                followCam.Initialize(cfg, player.transform);
+                followCam.ManualStepOnly = false;
+            }
+            terrain.Initialize(cfg, diffCfg, bioCat, fxCat, state, null);
+            backdrop?.Initialize(bioCat);
+            ambientFx?.Initialize(bioCat, fxCat);
+            hud?.Initialize(state, save, bioCat, null, uiCat);
+
+            var pilot = new AutoPilotAgent();
+            pilot.Initialize(player, terrain, cfg, state);
+            pilot.Enabled = true;
+
+            IEnumerator CaptureBiomeShot(string biomeId, float captureX, string fileName, string mealBuff, bool cozy, int basicPlants)
+            {
+                pilot.Reset();
+                save.SetActiveMealBuff(mealBuff);
+                player.Initialize(cfg, diffCfg, state, null, cozy && cozySkin != null ? cozySkin : defaultSkin, dashFx);
+                state.StartRun(GameMode.Normal);
+                for (int i = 0; i < basicPlants; i++)
+                    state.AddPlant(CoreCatalogs.BasicPlantIds[i % CoreCatalogs.BasicPlantIds.Length]);
+                terrain.AllowBiomeSwitch = false;
+                terrain.Preview = SpecialLayout.Kind(biomeId);
+                terrain.ResetGenerator(flatOnly: false, sandboxMode: false, biomeOverride: biomeId);
+                state.SetBiome(biomeId, string.Empty, string.Empty, 0, silent: true);
+                player.ResetPlayer(new Vector2(5f, 0f));
+                if (followCam != null) followCam.SnapToTarget();
+                if (backdrop != null)
+                {
+                    backdrop.transform.position = Vector3.up * terrain.BackdropY;
+                    backdrop.SnapBiome(biomeId);
+                }
+                if (ambientFx != null)
+                {
+                    ambientFx.GroundY = terrain.BackdropY;
+                    ambientFx.SnapBiome(biomeId);
+                }
+
+                float prevPx = player.transform.position.x;
+                int steps = 0;
+                while (player.transform.position.x < captureX && steps++ < 600)
+                {
+                    yield return new WaitForFixedUpdate();
+                    float dt = Time.fixedDeltaTime;
+                    float px = player.transform.position.x;
+                    state.AddDistanceUnits(Mathf.Max(0f, px - prevPx));
+                    prevPx = px;
+                    terrain.StepFor(px, state.DistanceUnits);
+                    terrain.StepEvents(player, dt);
+                    pilot.Step(dt);
+                    if (followCam != null && backdrop != null)
+                    {
+                        backdrop.transform.position = Vector3.up * terrain.BackdropY;
+                        Vector2 camPos = followCam.BasePosition;
+                        backdrop.Follow(camPos.x, camPos.y);
+                        if (ambientFx != null)
+                        {
+                            ambientFx.GroundY = terrain.BackdropY;
+                            ambientFx.Follow(camPos.x);
+                        }
+                    }
+                    hud?.UpdateLive(player, null);
+                }
+                player.GrantFullDashCharge();
+                hud?.UpdateLive(player, null);
+                yield return CapturePng(outDir, fileName);
+            }
+
+            float prevTimeScale = Time.timeScale;
+            try
+            {
+                Time.timeScale = 1f;
+                // Thermal volcano surging lava + suspension bridges (crater ~50u, summit ~67.8u)
+                yield return CaptureBiomeShot(BiomeIds.Thermal, 59.5f, "thermal_volcano.png", "supreme", cozy: false, basicPlants: 5);
+                // Classic sunken galleon wreck (deck ~35..47u, mast ~41.2u)
+                yield return CaptureBiomeShot(BiomeIds.Classic, 40.5f, "classic_shipwreck.png", "fries", cozy: true, basicPlants: 3);
+                // Glacial cracking ice bridge (bridge ~34..49u)
+                yield return CaptureBiomeShot(BiomeIds.Glacial, 42.5f, "glacial_ice_bridge.png", "nuggets", cozy: false, basicPlants: 4);
             }
             finally
             {

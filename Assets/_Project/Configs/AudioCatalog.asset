@@ -55,16 +55,44 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 8574cef51df9db940bf6c0ffe2d37694, type: 3}
   - key: biome_shift
     clip: {fileID: 8300000, guid: a2db5a54bdc90cd46af61184f569aca5, type: 3}
+  - key: shield_break
+    clip: {fileID: 8300000, guid: b2d77b41b3dd4a80aa01c001687ba30d, type: 3}
+  - key: harvest
+    clip: {fileID: 8300000, guid: cd057c032b1f4d13b652c11d764f6451, type: 3}
+  - key: counter
+    clip: {fileID: 8300000, guid: 692d0c1a17684988ba9cfd22400ae74a, type: 3}
+  - key: bubble_spring
+    clip: {fileID: 8300000, guid: 828cf992852a419188bd7cb763cdc0b1, type: 3}
+  - key: ice_break
+    clip: {fileID: 8300000, guid: a48b88fef951423db2186d66212aa1e8, type: 3}
+  - key: vent
+    clip: {fileID: 8300000, guid: b75a1528ea664420ad7160eed284aadb, type: 3}
+  - key: abyss
+    clip: {fileID: 8300000, guid: 631324f8dc9341beaa1fa94208cda092, type: 3}
+  - key: record
+    clip: {fileID: 8300000, guid: 5127fc7893354c12ba29b0c82894c6a3, type: 3}
+  - key: shop_ticket
+    clip: {fileID: 8300000, guid: ae5252c83d9b4df5b60a7869f7eadf82, type: 3}
+  - key: shop_fry
+    clip: {fileID: 8300000, guid: 89bf1a1542d4454e9e688b82809f06f3, type: 3}
+  - key: shop_meal
+    clip: {fileID: 8300000, guid: 4c94650a59e841738b44192b3bdc5de2, type: 3}
   bgmEntries:
   - key: menu
     clip: {fileID: 8300000, guid: 86e94726a4ef1f84587a178c1182ea86, type: 3}
-    baseDb: -11.5
+    baseDb: -15.0
   - key: run
     clip: {fileID: 8300000, guid: 2147290135e681247bb73a23669777d2, type: 3}
-    baseDb: -10.5
+    baseDb: -9.2
   - key: chase
     clip: {fileID: 8300000, guid: 8e33dfa01ad9bfb4e84b229910dbb204, type: 3}
-    baseDb: -10.5
+    baseDb: -13.6
   - key: shop
     clip: {fileID: 8300000, guid: 7ce22824c748c3942b1c2579726a0546, type: 3}
-    baseDb: -11.5
+    baseDb: -7.3
+  - key: enrage_intro
+    clip: {fileID: 8300000, guid: ce33447bc5644c1889660cbb308399a9, type: 3}
+    baseDb: -12.3
+  - key: enrage
+    clip: {fileID: 8300000, guid: 3ed13c9984ea4c71a3b20c7e0d3fda21, type: 3}
+    baseDb: -12.3

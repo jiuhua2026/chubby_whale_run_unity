@@ -63,6 +63,7 @@ namespace ChubbyWhale.Config
         public Sprite keycapCyanFrame;
 
         [Header("HUD Icons & Tubes")]
+        public Sprite whaleHud;
         public Sprite dashTubeBase;
         public Sprite dashTubeOverlay;
         public Sprite iconWarnAmber;

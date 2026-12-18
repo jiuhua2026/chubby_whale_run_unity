@@ -26,6 +26,7 @@ MonoBehaviour:
   shopTraySlotCrisp: {fileID: 21300000, guid: 0a9bdcb32f6385f4291bfe89637b6215, type: 3}
   keycapFrame: {fileID: 21300000, guid: b4dddb5847f92744eb91f6187b99b253, type: 3}
   keycapCyanFrame: {fileID: 21300000, guid: 315f6859176a99a4d95bcdfadbed23db, type: 3}
+  whaleHud: {fileID: 21300000, guid: 70d687ff63eb499da63466aa14fc1c88, type: 3}
   dashTubeBase: {fileID: 21300000, guid: 1a40c692a6b6ebc469095c6f7e507792, type: 3}
   dashTubeOverlay: {fileID: 21300000, guid: e1a6f8aedded26442b29ee09747bd9a8, type: 3}
   iconWarnAmber: {fileID: 21300000, guid: 9db1278753ac4674b903a851050c4e25, type: 3}

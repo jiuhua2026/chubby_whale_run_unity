@@ -119,14 +119,16 @@ namespace ChubbyWhale.Chase
         private float _lastPlayerX;
         private float _stallTime;
         private float _lungeRem;
+        public float GroundY { get; set; }
         private float _yOff;
         private float _heartbeatTime;
         private float _spawnAccum;
         private float _ghostAccum;
+        private float _enrageStartGap;
         private float _enrageCinematicTime = -1f;
-        private const float EnrageCinematicDuration = 2.40f;
-        private const float EnrageGrowEndTime = 0.90f;
-        private const float EnrageShatterTime = 1.15f;
+        private const float EnrageCinematicDuration = EnrageTimeline.Duration;
+        private const float EnrageGrowEndTime = 1.90f;
+        private const float EnrageShatterTime = EnrageTimeline.Split;
 
         private float _biteStartX;
         private float _biteTargetX;
@@ -263,7 +265,7 @@ namespace ChubbyWhale.Chase
             _knockbackRem = 0f;
             _hitFlashTime = 0f;
             _lungeRem = 0f;
-            _yOff = 0f;
+            _yOff = GroundY;
             ClearParticlesAndGhosts();
 
             _fade = 0f;
@@ -290,7 +292,7 @@ namespace ChubbyWhale.Chase
             _knockbackRem = 0f;
             _hitFlashTime = 0f;
             _lungeRem = 0f;
-            _yOff = 0f;
+            _yOff = GroundY;
             ClearParticlesAndGhosts();
 
             _fade = 0.35f;
@@ -326,7 +328,7 @@ namespace ChubbyWhale.Chase
             }
             _poseStage = 0;
             _yOff = _player != null
-                ? Mathf.Lerp(_yOff, Mathf.Clamp(_player.transform.position.y * 0.45f, -128f / Ppu, 96f / Ppu), Mathf.Clamp01(5f * dt))
+                ? Mathf.Lerp(_yOff, GroundY + Mathf.Clamp((_player.transform.position.y - GroundY) * 0.45f, -128f / Ppu, 96f / Ppu), Mathf.Clamp01(5f * dt))
                 : 0f;
             float moveDx = Mathf.Max(0f, newXUnits - prevX);
             _animDistUnits = Mathf.Repeat(_animDistUnits + moveDx, RunCycleUnits * Mathf.Max(1, runSprites.Length));
@@ -385,14 +387,16 @@ namespace ChubbyWhale.Chase
             }
 
             _lungeRem = 0f;
-            _audio?.PlaySfx("hit", 1.5f, 0.78f);
+            _audio?.PlayCounter(parry: false);
         }
 
         public void PlayEnrageBurst()
         {
-            // v9 cinematic: swallowed inside abyssal wall -> solid deep-crimson giant expands to 1.49x ->
-            // shatters wall at 0.35s -> shrinks back to 1.0x as Black Whale materializes out!
+
+
             _enrageCinematicTime = 0f;
+            _enrageStartGap = GapUnits;
+            _knockbackRem = _tauntTime = 0f;
             _hitFlashTime = 0f;
             _fade = 1f;
             _fadeTarget = 1f;
@@ -416,7 +420,7 @@ namespace ChubbyWhale.Chase
             _hitFlashTime = 0f;
             _lungeRem = 0f;
             _stallTime = 0f;
-            _yOff = 0f;
+            _yOff = GroundY;
             _hasMist = false;
             ClearParticlesAndGhosts();
             SetVisualsVisible(false);
@@ -472,6 +476,11 @@ namespace ChubbyWhale.Chase
 
             if (_enrageCinematicTime >= 0f)
             {
+                if (_enrageCinematicTime < EnrageShatterTime && _enrageCinematicTime + dt >= EnrageShatterTime)
+                {
+                    SpawnDarkExplosion();
+                    SpawnBiteClaw(HoverUnits + _yOff + 84f / Ppu);
+                }
                 _enrageCinematicTime += dt;
                 if (_enrageCinematicTime >= EnrageCinematicDuration)
                 {
@@ -562,15 +571,24 @@ namespace ChubbyWhale.Chase
                 _knockbackRem -= kbStep;
             }
 
-            _x += v * dt + lungeStep - kbStep;
-            float targetY = Mathf.Clamp(_player.transform.position.y * 0.45f, -128f / Ppu, 96f / Ppu);
+            if (_enrageCinematicTime >= 0f)
+            {
+                // Follow actual movement during the reveal, including a player blocked by a ledge.
+                float t = _enrageCinematicTime;
+                float gap = Mathf.SmoothStep(_enrageStartGap, _enrageStartGap + 120f / Ppu, t / .28f);
+                gap = Mathf.SmoothStep(gap, 152f / Ppu, Mathf.InverseLerp(.28f, 1.1f, t));
+                gap = Mathf.SmoothStep(gap, 92f / Ppu, Mathf.InverseLerp(2.1f, 2.4f, t));
+                _x = _player.transform.position.x - gap;
+            }
+            else _x += v * dt + lungeStep - kbStep;
+            float targetY = GroundY + Mathf.Clamp((_player.transform.position.y - GroundY) * 0.45f, -128f / Ppu, 96f / Ppu);
             _yOff = Mathf.Lerp(_yOff, targetY, Mathf.Clamp01(5f * dt));
             _animDistUnits = Mathf.Repeat(_animDistUnits + v * dt + lungeStep, RunCycleUnits * Mathf.Max(1, runSprites.Length));
 
             SyncFxPos();
             RefreshVisuals();
 
-            if (_player.Alive && (_player.transform.position.x - _x) <= _catchMarginUnits)
+            if (_enrageCinematicTime < 0 && _player.Alive && (_player.transform.position.x - _x) <= _catchMarginUnits)
             {
                 StartBite();
             }
@@ -615,7 +633,7 @@ namespace ChubbyWhale.Chase
 
         private void HandlePlayerHit(string _)
         {
-            if (!_active || _player == null)
+            if (_enrageCinematicTime >= 0f || !_active || _player == null)
             {
                 return;
             }
@@ -938,6 +956,8 @@ namespace ChubbyWhale.Chase
 
         private void SyncFxPos()
         {
+            if (_biteClawFx != null && _enrageCinematicTime >= EnrageShatterTime)
+                _biteClawFx.transform.position = new Vector3(_x - 82f / Ppu, HoverUnits + _yOff + 54f / Ppu, 0f);
             if (_darkBurstFx != null)
             {
                 _darkBurstFx.transform.position = new Vector3(_x - 84f / Ppu, HoverUnits + _yOff + 22f / Ppu, 0f);
@@ -978,6 +998,9 @@ namespace ChubbyWhale.Chase
 
         private (Sprite sprite, float scaleMul) SelectDrawSprite()
         {
+            if (_enrageCinematicTime >= 0 && _enrageCinematicTime < EnrageTimeline.Swallow && castSprites.Length > 0)
+                return (castSprites[0], 1f);
+
             if (_tauntTime > 0f && _biteTime < 0f && biteSprites.Length >= 2)
             {
                 float ph = 1f - _tauntTime / Mathf.Max(_tauntDuration, 0.001f);
@@ -1193,7 +1216,6 @@ namespace ChubbyWhale.Chase
             float tiltRad = enrAnim ? (0.065f + 0.025f * Mathf.Sin(_animTime * 14f)) : 0f;
             _bodyPivot.localEulerAngles = new Vector3(0f, 0f, -tiltRad * Mathf.Rad2Deg);
 
-            // Compute v10 2.50s enrage cinematic body visibility & solid deep-crimson giant afterimage state
             float bodyVis = 1f;
             float giantScale = 0f;
             float giantAlpha = 0f;
@@ -1202,16 +1224,16 @@ namespace ChubbyWhale.Chase
                 float t = _enrageCinematicTime;
                 if (t < EnrageGrowEndTime)
                 {
-                    // Stage 1 (0..0.90s): swallowed by abyss wall -> real body vanishes, ONLY solid crimson giant grows 1.02x -> 1.48x
-                    bodyVis = Mathf.Clamp01(1f - t / 0.32f);
-                    float pu = Mathf.Clamp01((t - 0.12f) / (EnrageGrowEndTime - 0.12f));
+
+                    bodyVis = 1f - Mathf.InverseLerp(.58f, EnrageTimeline.Swallow, t);
+                    float pu = Mathf.InverseLerp(EnrageTimeline.Swallow, EnrageGrowEndTime, t);
                     float easeGrow = 1f - Mathf.Pow(1f - pu, 1.9f);
                     giantScale = 1.02f + 0.46f * easeGrow;
-                    giantAlpha = 0.22f + 0.74f * easeGrow;
+                    giantAlpha = 0.96f * easeGrow;
                 }
                 else if (t < EnrageShatterTime)
                 {
-                    // Stage 2 (0.90..1.15s): 1.52x peak tremor hold right before shattering the wall
+
                     bodyVis = 0f;
                     float pk = (t - EnrageGrowEndTime) / (EnrageShatterTime - EnrageGrowEndTime);
                     giantScale = 1.48f + 0.04f * Mathf.Sin(pk * Mathf.PI);
@@ -1219,13 +1241,13 @@ namespace ChubbyWhale.Chase
                 }
                 else
                 {
-                    // Stage 3 (1.15..2.40s): crimson giant shrinks smoothly back to 1.0x while real body materializes out!
+
                     float shT = Mathf.Clamp01((t - EnrageShatterTime) / 1.20f);
                     float easeShrink = shT * shT * (3f - 2f * shT);
                     giantScale = Mathf.Lerp(1.52f, 1.00f, easeShrink);
                     giantAlpha = 0.98f * (1f - easeShrink);
 
-                    float matT = Mathf.Clamp01((t - 1.25f) / 1.00f);
+                    float matT = Mathf.Clamp01((t - EnrageShatterTime) / .25f);
                     bodyVis = matT * matT * (3f - 2f * matT);
                 }
             }
@@ -1264,6 +1286,7 @@ namespace ChubbyWhale.Chase
                 _outlineMatInstance.SetFloat(OutlinePxId, rimPx);
             }
 
+            fadeK *= bodyVis;
             // Smooth back radial glow
             RefreshBackFogVisual(new Vector2(centerX, centerY), Mathf.Max(tw, th) * 0.5f * FogRadiusMult, enraged, fadeK);
 

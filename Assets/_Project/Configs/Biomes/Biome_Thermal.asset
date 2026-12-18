@@ -64,3 +64,18 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 0b915db4e703476297c11f82f17d22a4, type: 3}
   - {fileID: 21300000, guid: 06a295e0d2de4b188817632921299116, type: 3}
   - {fileID: 21300000, guid: bd984f62aeaf49de8a2fef4eb7e8ea2c, type: 3}
+  specialSprites:
+  - {fileID: 21300000, guid: 73c6bfc880af4b20b6b3582d42421722, type: 3}
+  - {fileID: 21300000, guid: 2a276c62ec84431781d6a239d99efc05, type: 3}
+  - {fileID: 21300000, guid: 2ec9af7f77e14c3fb4c1f1f036b8a493, type: 3}
+  - {fileID: 21300000, guid: 66b76b42ea6e48d7a9ace2fd25da4e5d, type: 3}
+  - {fileID: 21300000, guid: 234635b8e46e4c9e8db1d32403c4c2fb, type: 3}
+  - {fileID: 21300000, guid: 415dd9aed4284a7083419db7d1a0c102, type: 3}
+  - {fileID: 21300000, guid: d171f30aa3d24af5b72830225b45a2a3, type: 3}
+  - {fileID: 21300000, guid: 0c7c4d3c7e2d4e399a18132b49af36cf, type: 3}
+  - {fileID: 21300000, guid: 8e755d6ecbc74f4a92eb6bd6fc643a68, type: 3}
+  - {fileID: 21300000, guid: c23c1d1a76644344b57b9f6b81c74689, type: 3}
+  - {fileID: 21300000, guid: 85c28334de6a4670b706f0bf92527575, type: 3}
+  - {fileID: 21300000, guid: 642aec499da746d68c96a9871801d777, type: 3}
+  - {fileID: 21300000, guid: f4a4e0870e8f4d9387450efbb1554290, type: 3}
+  - {fileID: 21300000, guid: da1a9271edc441159e85142bcb9e3bd9, type: 3}

@@ -52,6 +52,7 @@ Shader "ChubbyWhale/AbyssWallSplit"
 
             sampler2D _MainTex;
             fixed4 _Color;
+            float _Surge, _Heat, _Wave, _Opening;
             float _SplitAmount;
             float _SplitOriginX;
             float _SplitCenterY;
@@ -72,7 +73,22 @@ Shader "ChubbyWhale/AbyssWallSplit"
 
             fixed4 frag(v2f IN) : SV_Target
             {
-                fixed4 c = tex2D(_MainTex, IN.texcoord) * IN.color;
+                fixed4 tex = tex2D(_MainTex, IN.texcoord);
+                fixed4 c = tex * IN.color;
+                if (_Surge > 0.5)
+                {
+                    if (_Wave > 0.5)
+                    {
+                        // V2 palette mapped to the original four wave layers.
+                        float light = dot(tex.gb, float2(0.78, 0.22));
+                        float hot = saturate((light * 255.0 - 55.0) / 49.0) * _Heat;
+                        c.rgb = saturate((light * float3(1.12, 0.36, 1.66)
+                            + hot * float3(204, 21, -64) / 255.0) * IN.color.bgb);
+                    }
+                    else c.rgb = float3(9, 4, 18) / 255.0;
+                    if (_Opening < 1.0)
+                        c.a *= saturate((_Opening * 760 - abs(IN.worldPos.y - _SplitCenterY) * 64) / 60);
+                }
 
                 if (_SplitAmount > 0.001)
                 {

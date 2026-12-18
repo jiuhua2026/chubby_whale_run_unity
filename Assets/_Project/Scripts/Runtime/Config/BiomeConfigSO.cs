@@ -66,6 +66,16 @@ namespace ChubbyWhale.Config
         public Sprite[] overHazards = new Sprite[4];
         public Sprite[] overHazardExts = new Sprite[4];
 
+        [Header("Biome-specific encounters")]
+        public Sprite[] specialSprites = System.Array.Empty<Sprite>();
+
+        public Sprite SpecialSprite(string key)
+        {
+            foreach (var sprite in specialSprites)
+                if (sprite != null && sprite.name == key) return sprite;
+            return null;
+        }
+
         public Color EffectiveRockTint => hasCustomBackdrop ? rockTint : fallbackRockTint;
         public Color EffectiveSilTint => hasCustomBackdrop ? silTint : fallbackSilTint;
         public Color EffectiveFillTint => hasCustomTerrain ? fillTint : fallbackFillTint;

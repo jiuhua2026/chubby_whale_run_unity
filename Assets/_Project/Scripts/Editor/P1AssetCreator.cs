@@ -38,15 +38,28 @@ namespace ChubbyWhale.Editor
             ("shop_serve", "sfx/shop_serve.wav"),
             ("shop_coin", "sfx/shop_coin.wav"),
             ("shop_zone_cue", "sfx/shop_zone_cue.wav"),
+            ("shield_break", "sfx/sfx_shield_break.wav"),
+            ("harvest", "sfx/sfx_harvest.wav"),
+            ("counter", "sfx/sfx_counter.wav"),
+            ("bubble_spring", "sfx/sfx_bubble_spring.wav"),
+            ("ice_break", "sfx/sfx_ice_break.wav"),
+            ("vent", "sfx/sfx_vent.wav"),
+            ("abyss", "sfx/sfx_abyss.wav"),
+            ("record", "sfx/sfx_record.wav"),
+            ("shop_ticket", "sfx/sfx_shop_ticket.wav"),
+            ("shop_fry", "sfx/sfx_shop_fry.wav"),
+            ("shop_meal", "sfx/sfx_shop_meal.wav"),
             ("biome_shift", "sfx/sfx_biome_shift.wav")
         };
 
         private static readonly (string key, string relPath, float baseDb)[] BgmBindings =
         {
-            ("menu", "bgm/bgm_menu.mp3", -11.5f),
-            ("run", "bgm/bgm_run.mp3", -10.5f),
-            ("chase", "bgm/bgm_chase.ogg", -10.5f),
-            ("shop", "bgm/bgm_shop.wav", -11.5f)
+            ("menu", "bgm/bgm_menu.mp3", -15.0f),
+            ("run", "bgm/bgm_run.mp3", -9.2f),
+            ("chase", "bgm/bgm_chase.ogg", -13.6f),
+            ("enrage_intro", "bgm/bgm_enrage_intro.wav", -12.3f),
+            ("enrage", "bgm/bgm_enrage_loop.wav", -12.3f),
+            ("shop", "bgm/bgm_shop.wav", -7.3f)
         };
 
         private static readonly string[] ClassicLowPaths =
@@ -247,6 +260,14 @@ namespace ChubbyWhale.Editor
 
         private static void BindBiomeSprites(BiomeConfigSO b, string customDir)
         {
+            string special = $"{ArtRoot}/biomes/{b.id}/special";
+            if (AssetDatabase.IsValidFolder(special))
+            {
+                var paths = System.Array.ConvertAll(AssetDatabase.FindAssets("t:Sprite", new[] { special }), AssetDatabase.GUIDToAssetPath);
+                System.Array.Sort(paths, System.StringComparer.Ordinal);
+                b.specialSprites = System.Array.ConvertAll(paths, path => AssetDatabase.LoadAssetAtPath<Sprite>(path));
+            }
+
             b.deepRock = LoadSprite(customDir != null ? $"{customDir}/bg/deep_rock.png" : null, $"{ArtRoot}/bg/deep_rock.png", out bool customRock);
             b.farSilhouettes = LoadSprite(customDir != null ? $"{customDir}/bg/far_silhouettes.png" : null, $"{ArtRoot}/bg/far_silhouettes.png", out bool customSil);
             b.hasCustomBackdrop = customDir == null || (customRock && customSil);

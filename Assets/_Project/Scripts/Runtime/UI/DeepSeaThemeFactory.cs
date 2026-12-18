@@ -196,7 +196,8 @@ namespace ChubbyWhale.UI
             int fontSize = 16,
             Action onClick = null,
             AudioService audio = null,
-            bool forceDisplayFont = false)
+            bool forceDisplayFont = false,
+            bool playConfirm = true)
         {
             GameObject go = CreateUiObject(name, parent);
             var img = go.AddComponent<Image>();
@@ -242,7 +243,7 @@ namespace ChubbyWhale.UI
             {
                 btn.onClick.AddListener(() =>
                 {
-                    audio?.PlaySfx("ui_confirm", -3.0f);
+                    if (playConfirm) audio?.PlaySfx("ui_confirm", -3.0f);
                     onClick?.Invoke();
                 });
             }

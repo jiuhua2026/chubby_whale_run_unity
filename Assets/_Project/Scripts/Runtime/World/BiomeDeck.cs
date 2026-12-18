@@ -94,6 +94,17 @@ namespace ChubbyWhale.World
             return Current;
         }
 
+        public void AvoidNext(string biomeId)
+        {
+            if (string.IsNullOrEmpty(biomeId) || _bag.Count <= 1 || _bag[0] != biomeId)
+            {
+                return;
+            }
+
+            int swapIdx = _rng.Next(1, _bag.Count);
+            (_bag[0], _bag[swapIdx]) = (_bag[swapIdx], _bag[0]);
+        }
+
         private void RefillBag(bool includeClassic)
         {
             _bag.Clear();

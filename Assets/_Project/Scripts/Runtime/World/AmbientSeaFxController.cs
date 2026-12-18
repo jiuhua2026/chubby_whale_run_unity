@@ -52,6 +52,7 @@ namespace ChubbyWhale.World
 
         private Sprite _pixelSprite;
         private Texture2D _pixelTex;
+        public float GroundY { get; set; }
         private float _camX;
         private float _time;
 
@@ -304,7 +305,7 @@ namespace ChubbyWhale.World
                 float half = s.spanUnits * 0.5f;
                 float relX = Wrap(s.baseU + s.driftVx * _time - _camX * s.parallax, -half, half);
                 float bob = s.bobAmp > 0f ? Mathf.Sin(_time * s.bobFreq + s.bobPhase) * s.bobAmp : 0f;
-                s.fx.transform.position = new Vector3(_camX + relX, s.baseY + bob, 0f);
+                s.fx.transform.position = new Vector3(_camX + relX, GroundY + s.baseY + bob, 0f);
             }
         }
 
@@ -350,7 +351,7 @@ namespace ChubbyWhale.World
                 float pulse = 0.55f + 0.45f * Mathf.Sin(_time * m.freq + m.phase);
                 Color col = new Color(mCol.r, mCol.g, mCol.b, mCol.a * pulse);
 
-                m.mainSr.transform.position = new Vector3(mx, my, 0f);
+                m.mainSr.transform.position = new Vector3(mx, my + GroundY, 0f);
                 m.mainSr.transform.localScale = new Vector3(m.sizePx, m.sizePx, 1f);
                 m.mainSr.color = col;
 

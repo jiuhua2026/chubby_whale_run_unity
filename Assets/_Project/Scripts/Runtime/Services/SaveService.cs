@@ -33,6 +33,7 @@ namespace ChubbyWhale.Services
         public int coolerUpgradeLv;
         public int coolerCapacity = 3;
         public int totalBossEnrages;
+        public int thermalMisses;
         public int shellCoins;
         public int shopFryerLv;
         public int shopDecorLv;
@@ -139,13 +140,24 @@ namespace ChubbyWhale.Services
             _boundState.OnBossEnragedStarted += HandleBossEnraged;
             _boundState.OnRunEnded += HandleRunEnded;
             _boundState.OnMenuOpened += HandleMenuOpened;
+            _boundState.OnThermalVisit += RecordThermalVisit;
+            _boundState.ThermalMisses = Mathf.Clamp(_progress.thermalMisses, 0, 2);
             _boundState.SetSaveProviders(() => _progress.coolerUpgradeLv, ConsumeActiveMealBuff);
+        }
+
+        private void RecordThermalVisit(bool reached)
+        {
+            if (!CanTrack() || !_trackingRun) return;
+            _progress.thermalMisses = reached ? 0 : Mathf.Clamp(_progress.thermalMisses + 1, 0, 2);
+            _boundState.ThermalMisses = _progress.thermalMisses;
+            SaveProgress();
         }
 
         public void Unbind()
         {
             if (_boundState == null) return;
 
+            _boundState.OnThermalVisit -= RecordThermalVisit;
             _boundState.OnReadyStarted -= HandleReadyStarted;
             _boundState.OnRunStarted -= HandleRunStarted;
             _boundState.OnDistanceMeterChanged -= HandleDistanceMeter;

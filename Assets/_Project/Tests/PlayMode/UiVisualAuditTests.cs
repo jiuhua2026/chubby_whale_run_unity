@@ -24,6 +24,58 @@ namespace ChubbyWhale.PlayModeTests
     public sealed class UiVisualAuditTests
     {
         [UnityTest]
+        public IEnumerator ShopDepartures_AllowCancelAndBothDifficulties()
+        {
+            yield return SceneManager.LoadSceneAsync("Main", LoadSceneMode.Single);
+            var ui = Resources.FindObjectsOfTypeAll<UiSpriteCatalogSO>()[0];
+            var state = new GameStateService(Resources.FindObjectsOfTypeAll<GameConfigSO>()[0]);
+            var dir = Path.Combine(Application.temporaryCachePath, Guid.NewGuid().ToString("N"));
+            var root = new GameObject("ShopPickerTest", typeof(RectTransform));
+            try
+            {
+                var save = new SaveService(dir);
+                var menu = root.AddComponent<MainMenuView>();
+                menu.Initialize(state, save, null, ui);
+                menu.ShowMenu();
+                var shop = new GameObject("Shop", typeof(RectTransform)).AddComponent<ShopView>();
+                shop.transform.SetParent(root.transform, false);
+                shop.Initialize(save, null, ui);
+                shop.OnStartRunRequested += () => menu.OpenModePicker(shop);
+                GameMode? chosen = null;
+                menu.OnModeChosen += mode => chosen = mode;
+                for (int i = 0; i < 2; i++)
+                {
+                    menu.SetChildModalOpen(true);
+                    shop.Open();
+                    var stage = shop.transform.Find("ShopStageBox");
+                    var meal = stage.Find("MealBuffModal").gameObject;
+                    meal.SetActive(i == 1);
+                    var depart = stage.Find(i == 0 ? "OrderStation/IdleHintStrip/IdleGoRunBtn"
+                        : "MealBuffModal/Box/GoRunBtn").GetComponent<Button>();
+                    chosen = null;
+                    depart.onClick.Invoke();
+                    Assert.IsTrue(shop.IsOpen && menu.IsModePickerOpen);
+                    var picker = shop.transform.Find("ModePicker");
+                    picker.Find(i == 0 ? "Dim" : "Card/Header/BtnClose").GetComponent<Button>().onClick.Invoke();
+                    Assert.IsNull(chosen);
+                    Assert.IsTrue(shop.IsOpen && !menu.IsModePickerOpen);
+                    Assert.AreEqual(i == 1, meal.activeSelf);
+                    depart.onClick.Invoke();
+                    picker.Find($"Card/ModeCard_{i}").GetComponent<Button>().onClick.Invoke();
+                    Assert.AreEqual(i == 0 ? GameMode.Normal : GameMode.Hard, chosen);
+                    Assert.AreEqual(menu.transform, picker.parent);
+                    shop.Close(silent: true);
+                    menu.SetChildModalOpen(false);
+                }
+            }
+            finally
+            {
+                Object.Destroy(root);
+                if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator AllUiScreens_PassGeometryAuditAndExportSnapshots()
         {
             AsyncOperation loadOp = SceneManager.LoadSceneAsync("Main", LoadSceneMode.Single);
@@ -131,36 +183,40 @@ namespace ChubbyWhale.PlayModeTests
                 yield return CaptureSnapshot(snapDir, "02_Wardrobe.png");
                 wardrobe.Close(true);
 
-                // 3) Shop View (verify TopBar single-line, IngredientsRow & DishGrid inside LeftMenuBox, Tray buttons single line)
-                shop.Open();
-                yield return WaitFrames(2);
+                // 3) The porthole clips the existing shop, including the manager pane.
                 Transform stageBox = shop.transform.Find("ShopStageBox");
-                Assert.IsNotNull(stageBox, "ShopStageBox missing.");
-                var statusTxt = FindChild<TMP_Text>(stageBox, "TopBar/StatusSlot/Txt");
-                var buffTxt = FindChild<TMP_Text>(stageBox, "TopBar/BuffSlot/Txt");
-                AssertSingleLine(statusTxt, "Shop TopBar StatusSlot");
-                AssertSingleLine(buffTxt, "Shop TopBar BuffSlot");
-
-                var leftMenuBox = stageBox.Find("KitchenDeck/LeftMenuBox") as RectTransform;
-                var ingRow = leftMenuBox != null ? leftMenuBox.Find("IngredientsRow") as RectTransform : null;
-                var dishGrid = leftMenuBox != null ? leftMenuBox.Find("DishGrid") as RectTransform : null;
-                Assert.IsNotNull(ingRow);
-                Assert.IsNotNull(dishGrid);
-                Assert.GreaterOrEqual(ingRow.rect.height, 24f, "Shop IngredientsRow crushed vertically.");
-                AssertInside(ingRow, leftMenuBox, 2f, "Shop IngredientsRow inside LeftMenuBox");
-                for (int i = 0; i < dishGrid.childCount; i++)
-                {
-                    var dc = dishGrid.GetChild(i) as RectTransform;
-                    AssertInside(dc, leftMenuBox, 2f, $"Shop Dish_{i} inside LeftMenuBox");
-                }
-
-                for (int ti = 0; ti < 3; ti++)
-                {
-                    var eatLbl = FindChild<TMP_Text>(stageBox, $"KitchenDeck/RightTrayBox/TrayRow/TrayCol_{ti}/EatBuffBtn/Label");
-                    AssertSingleLine(eatLbl, $"Shop EatBuffBtn_{ti}");
-                }
+                Assert.IsNotNull(stageBox);
+                var stage = (RectTransform)stageBox;
+                Vector2 beforeSize = stage.sizeDelta, beforePos = stage.anchoredPosition;
+                int reveals = 0;
+                shop.EnterThroughWindow(() => reveals++);
+                shop.EnterThroughWindow(() => reveals++);
+                Assert.IsTrue(shop.IsTransitioning);
+                Assert.IsNotNull(shop.GetComponent<CanvasRenderer>(), "Shop stencil needs a renderer before Mask.OnEnable");
+                var rim = shop.transform.parent.Find("ShopPorthole");
+                Assert.IsNotNull(rim);
+                Assert.IsNotNull(rim.GetComponent<CanvasRenderer>(), "Porthole rim needs a renderer");
+                Assert.IsFalse(shop.GetComponent<CanvasGroup>().interactable);
+                yield return new WaitForSecondsRealtime(PortholeGraphic.EnterSeconds + .12f);
+                Assert.AreEqual(1, reveals);
+                Assert.IsFalse(shop.IsTransitioning);
+                Assert.IsFalse(shop.GetComponent<Mask>().enabled);
+                Assert.IsFalse(rim.gameObject.activeSelf);
+                Assert.IsTrue(shop.GetComponent<CanvasGroup>().interactable);
+                Assert.AreEqual(beforeSize, stage.sizeDelta);
+                Assert.AreEqual(beforePos, stage.anchoredPosition);
+                AssertSingleLine(FindChild<TMP_Text>(stageBox, "TopHeader/ShiftProg"), "Shop status");
+                AssertSingleLine(FindChild<TMP_Text>(stageBox, "BottomNav/BuffPill"), "Meal buff");
+                AssertSingleLine(FindChild<TMP_Text>(stageBox, "BottomNav/ShiftActionBtn/Label"), "Shift action");
+                Assert.IsNotNull(stageBox.Find("OrderStation/ManagerFrameOuter"));
+                AssertInside((RectTransform)stageBox.Find("TopHeader"), stage, 2, "Header");
+                AssertInside((RectTransform)stageBox.Find("BottomNav"), stage, 2, "Navigation");
                 yield return CaptureSnapshot(snapDir, "03_Shop.png");
-                shop.Close(true);
+                FindChild<Button>(stageBox, "TopHeader/CloseBtn").onClick.Invoke();
+                Assert.IsTrue(shop.IsTransitioning);
+                yield return new WaitForSecondsRealtime(PortholeGraphic.ExitSeconds + .12f);
+                Assert.IsFalse(shop.IsOpen || shop.IsTransitioning);
+                Assert.IsFalse(rim.gameObject.activeSelf);
 
                 // 4) Achievements View
                 achievements.Open();
@@ -202,7 +258,7 @@ namespace ChubbyWhale.PlayModeTests
                 Assert.IsNotNull(diffCfg, "DifficultyConfigSO missing.");
                 Assert.IsNotNull(skinCfg, "WhaleSkinAnimationSO missing.");
                 Assert.IsNotNull(player);
-                var previewState = new GameStateService(cfg);
+                var previewState = new GameStateService(cfg, () => 3, () => "nuggets");
                 player.Initialize(cfg, diffCfg, previewState, null, skinCfg);
                 previewState.StartRun(GameMode.Normal);
                 previewState.AddDistanceUnits(54f);
@@ -210,6 +266,20 @@ namespace ChubbyWhale.PlayModeTests
                 hud.Initialize(previewState, null, bioCfg, null, uiCfg);
                 hud.UpdateLive(player, director);
                 yield return WaitFrames(2);
+
+                var tail = FindChild<RawImage>(hud.transform, "HudTopLeft/WhaleTail");
+                var capacity = FindChild<TMP_Text>(hud.transform, "HudTopLeft/Cooler");
+                Assert.AreEqual(uiCfg.whaleHud.texture, tail.texture);
+                Assert.AreEqual("0/5", capacity.text);
+                Assert.AreEqual(184, ((RectTransform)hud.transform.Find("HudTopLeft/RowDash/ChargeTube")).rect.width);
+                Assert.AreEqual(2, previewState.EffectiveDashChargeMax());
+                Assert.IsTrue(previewState.AddPlant("star_algae"));
+                Assert.AreEqual("0/5", capacity.text);
+                Assert.AreEqual("1/2", FindChild<TMP_Text>(hud.transform, "HudTopLeft/Status/Stars").text);
+                for (int i = 0; i < 5; i++) Assert.IsTrue(previewState.AddPlant("kelp"));
+                Assert.AreEqual("5/5", capacity.text);
+                Assert.IsFalse(previewState.AddPlant("seaweed"));
+                hud.UpdateLive(player, director);
 
                 var distCap = FindChild<TMP_Text>(hud.transform, "HudTopLeft/RowMetrics/DistPair/DistCap");
                 var scoreCap = FindChild<TMP_Text>(hud.transform, "HudTopLeft/RowMetrics/ScorePair/ScoreCap");

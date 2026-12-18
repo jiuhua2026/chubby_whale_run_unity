@@ -99,5 +99,25 @@ namespace ChubbyWhale.Tests
             Assert.AreEqual(BiomeIds.Classic, BiomeIds.ResolveId("unknown_id"));
             Assert.AreEqual(BiomeIds.Classic, BiomeIds.ResolveId(null));
         }
+
+        [Test]
+        public void AvoidNext_NeverDrawsExcludedBiomeFirst_AndPreservesFullFirstRound()
+        {
+            string[] candidates = { BiomeIds.Bioluminescent, BiomeIds.Glacial, BiomeIds.Thermal };
+            for (int seed = 0; seed < 50; seed++)
+            {
+                foreach (string avoided in candidates)
+                {
+                    var deck = new BiomeDeck(seed * 3571 + 29);
+                    deck.AvoidNext(avoided);
+
+                    string first = deck.DrawNext();
+                    Assert.AreNotEqual(avoided, first, $"Seed {seed} still drew avoided biome {avoided} first");
+
+                    var seen = new HashSet<string> { BiomeIds.Classic, first, deck.DrawNext(), deck.DrawNext() };
+                    Assert.AreEqual(4, seen.Count, $"Seed {seed} lost full biome coverage after AvoidNext({avoided})");
+                }
+            }
+        }
     }
 }

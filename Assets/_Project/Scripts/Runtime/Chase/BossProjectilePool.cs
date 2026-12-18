@@ -320,7 +320,7 @@ namespace ChubbyWhale.Chase
                     {
                         SpawnParryBurst(hitPos);
                         _gameState?.AddBonusScore(80);
-                        _audio?.PlaySfx("hit", -2.0f, 1.5f);
+                        _audio?.PlayCounter(parry: true);
                         DeactivateProj(pi);
                         continue;
                     }
@@ -382,7 +382,7 @@ namespace ChubbyWhale.Chase
                 if (lv > TerrainSequencePlanner.LevelUnloaded && lv <= 0)
                 {
                     float tile = gameConfig != null ? gameConfig.tileSizeUnits : 1f;
-                    return -lv * tile;
+                    return _terrain.BaseAt(worldX) - lv * tile;
                 }
             }
             return 0f;
@@ -572,7 +572,7 @@ namespace ChubbyWhale.Chase
                 int lv = _terrain.LevelAtWorldX(tx);
                 if (lv > TerrainSequencePlanner.LevelUnloaded && lv <= 0)
                 {
-                    float wy = -lv * tile + 24f / Ppu;
+                    float wy = _terrain.BaseAt(tx) - lv * tile + 24f / Ppu;
                     var go = new GameObject("StarAlgaeDrop");
                     go.transform.SetParent(_plantParent, false);
                     var pick = go.AddComponent<PlantPickup>();

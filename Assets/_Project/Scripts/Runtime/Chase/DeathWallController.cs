@@ -22,11 +22,10 @@ namespace ChubbyWhale.Chase
         private const float VertTopUnits = 1200f / Ppu;
         private const float VertBottomUnits = -1400f / Ppu;
         private const int StreamCount = 44;
-        private const float EnrageSurgeAdvanceSec = 0.85f;
-        private const float EnrageSurgeSec = 1.15f;
-        private const float EnragePartSec = 1.35f;
+        private const float EnrageSurgeAdvanceSec = EnrageTimeline.Swallow;
+        private const float EnrageSurgeSec = EnrageTimeline.Split;
+        private const float EnragePartSec = EnrageTimeline.Clear - EnrageTimeline.Split;
         private const float EnragePressGapUnits = 110f / Ppu;
-        private const float RetreatOffsetSpeedUnits = 240f / Ppu;
 
         private static readonly int SplitAmountId = Shader.PropertyToID("_SplitAmount");
         private static readonly int SplitOriginXId = Shader.PropertyToID("_SplitOriginX");
@@ -53,6 +52,7 @@ namespace ChubbyWhale.Chase
         {
             public PixelFxPlayer fx;
             public Color baseColor;
+            public float speed;
         }
 
         private static readonly float[] GradStops = { 0.0f, 0.44f, 0.74f, 0.90f, 1.0f };
@@ -108,6 +108,12 @@ namespace ChubbyWhale.Chase
         public float WallX { get; private set; }
         public bool IsActive => _active;
         public bool IsParked => _parked;
+        private Material _waveMat;
+        private float _lastPlayerX;
+        private float _recovery;
+        public bool IsSurge { get; private set; }
+        public float TransitionTime => _retreatTimer;
+
         public bool IsRetreating => _retreating;
 
         public float GapUnits => _player != null ? (_player.transform.position.x - WallX) : 0f;
@@ -137,6 +143,10 @@ namespace ChubbyWhale.Chase
 
             float startGap = gameConfig != null ? gameConfig.wallStartGap : 620f / Ppu;
             WallX = playerXUnits - startGap;
+            _lastPlayerX = playerXUnits;
+            ConfigureSurge(false);
+            _recovery = 0;
+            VolcanoPaused = false;
             _parked = false;
             _retreating = false;
             _retreatShattered = false;
@@ -160,6 +170,10 @@ namespace ChubbyWhale.Chase
         public void DisableWall()
         {
             _active = false;
+            _retreatTimer = 0;
+            ConfigureSurge(false);
+            _recovery = 0;
+            VolcanoPaused = false;
             _parked = false;
             _retreating = false;
             _retreatShattered = false;
@@ -169,6 +183,9 @@ namespace ChubbyWhale.Chase
 
         public void SetParked(bool parked)
         {
+            if (_parked && !parked && IsSurge) _recovery = .9f;
+            if (parked && IsSurge && _player != null)
+                WallX = Mathf.Min(WallX, _player.transform.position.x - 200f / Ppu);
             _parked = parked;
         }
 
@@ -182,6 +199,7 @@ namespace ChubbyWhale.Chase
             EnsureVisualsBuilt();
             ResetSplitShader();
             _active = true;
+            ConfigureSurge(false);
             _retreating = true;
             _retreatShattered = false;
             _retreatTimer = 0f;
@@ -189,8 +207,6 @@ namespace ChubbyWhale.Chase
             _alpha = 1f;
             SetVisible(true);
 
-            // Stage 1: pull wall into visible left screen edge so it surges forward smoothly over 0.85s
-            // to swallow Black Whale and press to ~110px behind the player (visual pressure only, no kill)
             if (_player != null)
             {
                 float ratio = gameConfig != null ? gameConfig.cameraPlayerScreenRatio : 0.30f;
@@ -209,6 +225,8 @@ namespace ChubbyWhale.Chase
             RebuildMotesMesh();
         }
 
+        public bool VolcanoPaused { get; set; }
+
         public void StepWall(float dt)
         {
             if (!_active || _player == null)
@@ -221,12 +239,18 @@ namespace ChubbyWhale.Chase
                 return;
             }
 
+            float playerX = _player.transform.position.x;
+            float moved = playerX - _lastPlayerX;
+            _lastPlayerX = playerX;
             if (_retreating)
             {
                 _retreatTimer += dt;
-                if (_retreatTimer < EnrageSurgeSec)
+                if (_retreatTimer >= EnrageTimeline.Clear)
                 {
-                    // Stage 1 (0..0.85s advance + 0.85..1.15s pressure hold): authentic wall swallows Black Whale
+                    StepRebirth(playerX, dt);
+                }
+                else if (_retreatTimer < EnrageSurgeSec)
+                {
                     float u = Mathf.Clamp01(_retreatTimer / EnrageSurgeAdvanceSec);
                     float ease = 1f - Mathf.Pow(1f - u, 2.2f);
                     float gap = Mathf.Lerp(_retreatStartGap, EnragePressGapUnits, ease);
@@ -237,7 +261,6 @@ namespace ChubbyWhale.Chase
                 }
                 else
                 {
-                    // Stage 3 (1.15..2.50s): AbyssWallSplit.shader smoothly parts the authentic wall along V-diagonals!
                     if (!_retreatShattered)
                     {
                         _retreatShattered = true;
@@ -247,8 +270,9 @@ namespace ChubbyWhale.Chase
                     float partElapsed = _retreatTimer - EnrageSurgeSec;
                     float partT = Mathf.Clamp01(partElapsed / EnragePartSec);
                     float easePart = 1f - Mathf.Pow(1f - partT, 1.85f);
-                    WallX += (_player.SpeedUnits - RetreatOffsetSpeedUnits) * dt;
-                    _alpha = Mathf.Pow(Mathf.Max(0f, 1f - partT), 1.10f);
+                    WallX = playerX - EnragePressGapUnits - 239f / Ppu *
+                        Mathf.SmoothStep(0, 1, Mathf.InverseLerp(2.43f, EnrageTimeline.Clear, _retreatTimer));
+                    _alpha = 1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(2.53f, EnrageTimeline.Clear, _retreatTimer));
 
                     UpdateSplitShader(easePart, _player.transform.position.y + 68f / Ppu, _retreatTimer * 6.0f);
                     StepRetreatMotes(dt);
@@ -258,21 +282,24 @@ namespace ChubbyWhale.Chase
                 ApplyAlphaToSpritesAndWaves();
                 RebuildMotesMesh();
 
-                if (_retreatTimer >= EnrageSurgeSec + EnragePartSec)
+                return;
+            }
+
+            if (VolcanoPaused)
+            {
+                if (IsSurge)
                 {
-                    _active = false;
-                    _retreating = false;
-                    _retreatShattered = false;
-                    _alpha = 1f;
-                    ResetSplitShader();
-                    SetVisible(false);
+                    // Lava owns this section. Return off-screen, with time to react.
+                    WallX = playerX - 540f / Ppu;
+                    _recovery = .9f;
+                    SyncVisualTransforms();
                 }
                 return;
             }
 
             if (_parked)
             {
-                WallX += _player.SpeedUnits * dt;
+                WallX += moved;
             }
             else
             {
@@ -280,7 +307,12 @@ namespace ChubbyWhale.Chase
                 float wallSpd = difficultyConfig != null && gameConfig != null
                     ? difficultyConfig.GetWallSpeed(gameConfig, dist, GapUnits)
                     : 455f / Ppu;
-                WallX += wallSpd * dt;
+                if (_recovery > 0f)
+                {
+                    _recovery = Mathf.Max(0, _recovery - dt);
+                    WallX += Mathf.Lerp(wallSpd * dt, moved, _recovery / .9f);
+                }
+                else WallX += wallSpd * dt;
             }
 
             StepMotes(dt);
@@ -288,7 +320,7 @@ namespace ChubbyWhale.Chase
             ApplyAlphaToSpritesAndWaves();
             RebuildMotesMesh();
 
-            if (_player.Alive && _player.transform.position.x <= WallX)
+            if (!_parked && _player.Alive && playerX <= WallX)
             {
                 _player.Kill("caught_by_wall");
             }
@@ -301,14 +333,58 @@ namespace ChubbyWhale.Chase
             SafeDestroy(_fadeSprite);
             SafeDestroy(_fadeTex);
             SafeDestroy(_motesMesh);
+            SafeDestroy(_waveMat);
             SafeDestroy(_wallSplitMat);
             SafeDestroy(_spriteDefaultMat);
+        }
+
+        private void ConfigureSurge(bool enabled)
+        {
+            IsSurge = enabled;
+            foreach (var layer in _waves)
+                layer.fx.SetPlaybackSpeed(layer.speed * (enabled ? 1.2f : 1f));
+            SetSurgeShader(_wallSplitMat, enabled ? 1f : 0f, 1f);
+            SetSurgeShader(_waveMat, enabled ? 1f : 0f, 1f);
+        }
+
+        private void SetSurgeShader(Material material, float heat, float opening)
+        {
+            if (material == null) return;
+            material.SetFloat("_Surge", IsSurge ? 1f : 0f);
+            material.SetFloat("_Heat", heat);
+            material.SetFloat("_Opening", opening);
+            if (opening < 1f) material.SetFloat("_SplitCenterY", _player.transform.position.y + 100f / Ppu);
+        }
+
+        private void StepRebirth(float playerX, float dt)
+        {
+            if (!IsSurge)
+            {
+                ResetSplitShader();
+                ConfigureSurge(true);
+                for (int i = 0; i < _motes.Length; i++) _motes[i] = MakeMote(i < 27, true);
+            }
+            float t = _retreatTimer;
+            WallX = playerX - Mathf.SmoothStep(319f, 200f, Mathf.InverseLerp(EnrageTimeline.Form, 6.25f, t)) / Ppu;
+            _alpha = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(EnrageTimeline.Form, 5.65f, t));
+            float opening = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(EnrageTimeline.Form, 6.06f, t));
+            float heat = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(5.78f, 6.35f, t));
+            SetSurgeShader(_wallSplitMat, heat, opening);
+            SetSurgeShader(_waveMat, heat, opening);
+            if (opening > 0f) StepMotes(dt);
+            if (t + .0001f >= EnrageTimeline.Duration)
+            {
+                _retreating = false;
+                _retreatShattered = false;
+                _parked = true;
+            }
         }
 
         private void ResetSplitShader()
         {
             if (_wallSplitMat != null)
             {
+                _waveMat.SetFloat(SplitAmountId, 0f);
                 _wallSplitMat.SetFloat(SplitAmountId, 0f);
                 _wallSplitMat.SetFloat(SplitOpenYId, 0f);
             }
@@ -317,12 +393,18 @@ namespace ChubbyWhale.Chase
         private void UpdateSplitShader(float splitAmount, float centerY, float phase)
         {
             if (_wallSplitMat == null) return;
-            _wallSplitMat.SetFloat(SplitAmountId, splitAmount);
-            _wallSplitMat.SetFloat(SplitOriginXId, WallX + 20f / Ppu);
-            _wallSplitMat.SetFloat(SplitCenterYId, centerY);
-            _wallSplitMat.SetFloat(SplitOpenYId, splitAmount * (340f / Ppu));
-            _wallSplitMat.SetFloat(SplitSlopeId, 0.52f);
-            _wallSplitMat.SetFloat(SplitPhaseId, phase);
+            ApplySplit(_waveMat, splitAmount, centerY, phase);
+            ApplySplit(_wallSplitMat, splitAmount, centerY, phase);
+        }
+
+        private void ApplySplit(Material material, float splitAmount, float centerY, float phase)
+        {
+            material.SetFloat(SplitAmountId, splitAmount);
+            material.SetFloat(SplitOriginXId, WallX + 20f / Ppu);
+            material.SetFloat(SplitCenterYId, centerY);
+            material.SetFloat(SplitOpenYId, splitAmount * (340f / Ppu));
+            material.SetFloat(SplitSlopeId, 0.52f);
+            material.SetFloat(SplitPhaseId, phase);
         }
 
         private void TriggerVRetreatShatter()
@@ -394,6 +476,11 @@ namespace ChubbyWhale.Chase
             Shader splitSh = Resources.Load<Shader>("Shaders/AbyssWallSplit")
                 ?? Shader.Find("ChubbyWhale/AbyssWallSplit");
             _wallSplitMat = splitSh != null ? new Material(splitSh) : null;
+            if (_wallSplitMat != null)
+            {
+                _waveMat = new Material(_wallSplitMat);
+                _waveMat.SetFloat("_Wave", 1f);
+            }
             Material wallMat = _wallSplitMat != null ? _wallSplitMat : _spriteDefaultMat;
 
             // 1. Standard URP-2D-safe SpriteRenderers for left abyss curtain (no Mesh UV artifacts)
@@ -512,10 +599,10 @@ namespace ChubbyWhale.Chase
 
             if (_wallSplitMat != null && fx.Renderer != null)
             {
-                fx.Renderer.sharedMaterial = _wallSplitMat;
+                fx.Renderer.sharedMaterial = _waveMat;
             }
             fx.Renderer.color = col;
-            _waves.Add(new WaveLayer { fx = fx, baseColor = col });
+            _waves.Add(new WaveLayer { fx = fx, baseColor = col, speed = speed });
         }
 
         private void SetVisible(bool visible)
@@ -727,6 +814,12 @@ namespace ChubbyWhale.Chase
                     }
                 }
 
+                if (IsSurge)
+                {
+                    if (_retreating && Mathf.Abs(py - 100f / Ppu) > 545f / Ppu *
+                        Mathf.SmoothStep(0, 1, Mathf.InverseLerp(EnrageTimeline.Form, 6.06f, _retreatTimer))) continue;
+                    col = i % 7 == 0 ? new Color(.40f, .84f, 1f, col.a) : new Color(1f, .32f, .58f, col.a);
+                }
                 if (w > 0f && col.a > 0.002f)
                 {
                     if (m.streak && m.vx < -0.01f)
@@ -740,12 +833,34 @@ namespace ChubbyWhale.Chase
                 }
             }
 
+            if (_retreating && IsSurge) AddEnergyTrails();
             _motesMesh.Clear();
             _motesMesh.SetVertices(_moteVerts);
             _motesMesh.SetUVs(0, _moteUvs);
             _motesMesh.SetColors(_moteColors);
             _motesMesh.SetTriangles(_moteTris, 0);
             _motesMesh.RecalculateBounds();
+        }
+
+        // In wall-local space. Reuse the particle mesh for the brief hand-to-wave connection.
+        private void AddEnergyTrails()
+        {
+            float t = _retreatTimer;
+            float reach = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(EnrageTimeline.Release, EnrageTimeline.Form, t));
+            float opacity = reach * (1f - Mathf.InverseLerp(5.6f, 6.25f, t));
+            if (opacity <= 0) return;
+            for (int j = 0; j < 5; j++)
+            {
+                Color col = new Color(.27f + .14f * j, .08f, .47f + .08f * (j % 2), opacity * .74f);
+                for (int i = 0; i < 224 * reach; i += 3)
+                {
+                    float u = i / 224f;
+                    float x = GapUnits - (190f + i) / Ppu;
+                    float y = (91f + (12 + 46 * u) * Mathf.Sin(t * 8 + u * 7 + j * 1.25f)
+                        + 53 * u * Mathf.Sin(t * 3 + j)) / Ppu;
+                    AddMoteQuad(x, y, x + 4f / Ppu, y + (5 + u * 12) / Ppu, col);
+                }
+            }
         }
 
         private void AddOrientedMoteQuad(float cx, float cy, float len, float thickness, float angleRad, Color col)
