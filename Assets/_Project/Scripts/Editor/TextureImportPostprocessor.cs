@@ -59,6 +59,16 @@ namespace ChubbyWhale.Editor
                 return false;
             }
 
+            if (assetPath.IndexOf("/special/", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return assetPath.EndsWith("/lava.png", StringComparison.OrdinalIgnoreCase)
+                    || assetPath.EndsWith("/summit.png", StringComparison.OrdinalIgnoreCase)
+                    || assetPath.EndsWith("/bank.png", StringComparison.OrdinalIgnoreCase)
+                    || assetPath.EndsWith("/bed.png", StringComparison.OrdinalIgnoreCase)
+                    || assetPath.EndsWith("/spill.png", StringComparison.OrdinalIgnoreCase)
+                    || assetPath.EndsWith("/ship.png", StringComparison.OrdinalIgnoreCase);
+            }
+
             return assetPath.StartsWith(ArtRoot + "fx/", StringComparison.OrdinalIgnoreCase)
                 || assetPath.StartsWith(ArtRoot + "intro/", StringComparison.OrdinalIgnoreCase)
                 || assetPath.StartsWith(ArtRoot + "title/", StringComparison.OrdinalIgnoreCase)
@@ -80,7 +90,7 @@ namespace ChubbyWhale.Editor
                 webgl.format = TextureImporterFormat.Automatic;
                 webgl.textureCompression = TextureImporterCompression.Compressed;
                 webgl.crunchedCompression = true;
-                webgl.compressionQuality = 65;
+                webgl.compressionQuality = assetPath.IndexOf("/special/", StringComparison.OrdinalIgnoreCase) >= 0 ? 80 : 65;
             }
             else
             {
